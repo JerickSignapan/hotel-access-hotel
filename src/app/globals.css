@@ -1,26 +1,151 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Hotel Access Audit — design tokens
+ * Extracted from design-references/*.png. The app is light-only by design.
+ */
 
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* shadcn semantic tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* App surfaces */
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-subtle: var(--subtle);
+  --color-hairline: var(--hairline);
+  --color-surface-muted: var(--surface-muted);
+
+  /* Sidebar (navy) */
+  --color-nav: var(--nav);
+  --color-nav-active: var(--nav-active);
+  --color-nav-text: var(--nav-text);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-border: var(--nav-border);
+
+  /* Brand teal */
+  --color-teal: var(--teal);
+  --color-teal-hover: var(--teal-hover);
+  --color-teal-soft: var(--teal-soft);
+
+  /* Risk */
+  --color-risk-high: var(--risk-high);
+  --color-risk-high-soft: var(--risk-high-soft);
+  --color-risk-medium: var(--risk-medium);
+  --color-risk-medium-text: var(--risk-medium-text);
+  --color-risk-medium-soft: var(--risk-medium-soft);
+  --color-risk-low: var(--risk-low);
+  --color-risk-low-text: var(--risk-low-text);
+  --color-risk-low-soft: var(--risk-low-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.5rem;
+
+  --page: #f3f5f9;
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --subtle: #64748b;
+  --hairline: #e3e8ef;
+  --surface-muted: #f6f8fb;
+
+  --nav: #0c1a35;
+  --nav-active: #1a2c4e;
+  --nav-text: #dbe3ef;
+  --nav-muted: #94a3b8;
+  --nav-border: #22324f;
+
+  --teal: #0f766e;
+  --teal-hover: #0c625b;
+  --teal-soft: #e3f3f0;
+
+  --risk-high: #dc2626;
+  --risk-high-soft: #fdecec;
+  --risk-medium: #f59e0b;
+  --risk-medium-text: #d97706;
+  --risk-medium-soft: #fff1df;
+  --risk-low: #eab308;
+  --risk-low-text: #a16207;
+  --risk-low-soft: #fef6d6;
+  --ok: #15803d;
+  --ok-soft: #dcf5e6;
+  --info: #1e3a8a;
+  --info-soft: #e5edf9;
+  --violet: #6d28d9;
+  --violet-soft: #efeafd;
+
+  /* shadcn mapping */
+  --background: #ffffff;
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--teal);
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: var(--ink-soft);
+  --muted: #eef1f5;
+  --muted-foreground: var(--subtle);
+  --accent: #f1f4f8;
+  --accent-foreground: var(--ink);
+  --destructive: var(--risk-high);
+  --border: var(--hairline);
+  --input: #d5dce6;
+  --ring: #5eb3aa;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Thin, visible scrollbars like the design's table panes */
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #9aa5b5 transparent;
+  }
 }

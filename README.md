@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hotel Access Audit
 
-## Getting Started
+AI-assisted auditing of hotel door-lock access against guest reservations. Built with Next.js 15, TypeScript, Tailwind CSS v4, shadcn/ui and MongoDB.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20.6+ (developed on Node 24)
+- MongoDB Community Server running locally (`mongodb://127.0.0.1:27017`)
+- Optional: [Ollama](https://ollama.com) with `qwen2.5:7b` for AI explanations
+
+## First-time setup
 
 ```bash
+npm install
+
+# 1. Create your local settings (git-ignored)
+cp .env.example .env.local
+#    then edit .env.local: set SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD (10+ characters)
+
+# 2. Create indexes, the first administrator, and load the sample audit
+npm run db:seed -- --sample-data
+
+# 3. Start the app
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and sign in with the admin email and password from `.env.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Users and roles
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Can do |
+|---|---|
+| Administrator | Everything, including Settings |
+| Investigator | Review findings, assign, add notes, export reports |
+| Viewer | Read-only |
 
-## Learn More
+There is no user-management page yet. Add users from the command line; a temporary password is printed once:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run user:create -- --email j.ramos@bayviewgrand.local --name "J. Ramos" --role investigator
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Reset the first administrator's password (after changing `SEED_ADMIN_PASSWORD` in `.env.local`):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run db:seed -- --reset-admin-password
+```
 
-## Deploy on Vercel
+## Sample data
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`npm run db:seed -- --sample-data` loads the design's sample audit (AUD-2026-031) if the database has none.
+`npm run db:seed -- --reset-sample-data` wipes findings, door events, reservations, notes, exports and the audit trail, then reloads the sample. Users and Settings are kept.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```
+src/app/(app)/        signed-in pages (dashboard, logs, anomalies, rooms, reports, settings…)
+src/app/login/        sign-in page
+src/components/       UI, grouped by page; shared pieces in components/shared
+src/server/           server-only code: MongoDB connection, auth, repository, server actions
+src/lib/              shared logic and types (filters, report generation, settings model)
+src/lib/mock-data/    the sample audit used by the seed script
+scripts/              seed and user CLI scripts (run with tsx)
+design-references/    the Claude Design screenshots the UI follows
+```
+
+## Status
+
+- Done: all 10 designed pages, login and roles, data stored in MongoDB (review status, assignment, notes, settings, export history, audit trail).
+- Next: real upload parsing of doorlock and reservation reports, the detection engine, and AI explanations via Ollama.

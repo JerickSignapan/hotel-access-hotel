@@ -1,0 +1,88 @@
+import type {
+  AccessLogEntry,
+  Anomaly,
+  CardType,
+  Reservation,
+  ReservationStatus,
+} from "@/lib/types";
+
+export interface RoomSummary {
+  room: string;
+  floor: number;
+  building: string;
+  community: string;
+  reservations: Reservation[];
+  currentGuest: string | null;
+  /** Newest first. */
+  events: AccessLogEntry[];
+  perDay: { label: string; count: number }[];
+  flaggedCount: number;
+  cardTypes: CardType[];
+  holders: string[];
+  anomalies: Anomaly[];
+  openAnomalies: number;
+  hasAlert: boolean;
+}
+
+const CARD_ORDER: CardType[] = ["GUEST", "MASTER", "EMERGENCY", "AUTH"];
+
+/** Day-of-month list for the audit window, e.g. [1, 2, 3] → "Dec 1"… */
+export const AUDIT_DAYS = [1, 2, 3];
+
+export function allRoomIds(
+  logs: AccessLogEntry[],
+  reservations: Reservation[],
+  anomalies: Anomaly[]
+) {
+  const ids = new Set<string>();
+  logs.forEach((l) => ids.add(l.room));
+  reservations.forEach((r) => r.rooms.forEach((room) => ids.add(room)));
+  anomalies.forEach((a) => ids.add(a.room));
+  return [...ids].sort((a, b) => Number(a) - Number(b));
+}
+
+export function buildRoomSummary(
+  room: string,
+  logs: AccessLogEntry[],
+  reservations: Reservation[],
+  anomalies: Anomaly[]
+): RoomSummary {
+  const events = logs
+    .filter((l) => l.room === room)
+    .sort((a, b) => b.openTime.localeCompare(a.openTime));
+  const roomReservations = reservations
+    .filter((r) => r.rooms.includes(room))
+    .sort((a, b) => b.checkIn.localeCompare(a.checkIn));
+  const roomAnomalies = anomalies.filter((a) => a.room === room);
+  const openAnomalies = roomAnomalies.filter(
+    (a) => a.status === "new" || a.status === "under-review"
+  ).length;
+
+  return {
+    room,
+    floor: Math.floor(Number(room) / 100),
+    building: events[0]?.building ?? "Tower A",
+    community: events[0]?.community ?? "Bayview Grand",
+    reservations: roomReservations,
+    currentGuest: roomReservations.find((r) => r.status === "Checked In")?.guest ?? null,
+    events,
+    perDay: AUDIT_DAYS.map((day) => ({
+      label: `Dec ${day}`,
+      count: events.filter((e) => Number(e.openTime.slice(8, 10)) === day).length,
+    })),
+    flaggedCount: events.filter((e) => e.audit === "flagged").length,
+    cardTypes: CARD_ORDER.filter((t) => events.some((e) => e.cardType === t)),
+    holders: [...new Set([...events].reverse().map((e) => e.holder))],
+    anomalies: roomAnomalies,
+    openAnomalies,
+    hasAlert: openAnomalies > 0,
+  };
+}
+
+export const reservationStatusText: Record<ReservationStatus, string> = {
+  "Checked In": "text-teal",
+  "Checked Out": "text-[#1e3a6e]",
+  Reserved: "text-violet",
+  Cancelled: "text-subtle",
+  "No Show": "text-risk-medium-text",
+};
