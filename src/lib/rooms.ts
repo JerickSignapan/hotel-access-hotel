@@ -5,6 +5,7 @@ import type {
   Reservation,
   ReservationStatus,
 } from "@/lib/types";
+import { shortDay } from "@/lib/date-filter";
 
 export interface RoomSummary {
   room: string;
@@ -26,9 +27,6 @@ export interface RoomSummary {
 
 const CARD_ORDER: CardType[] = ["GUEST", "MASTER", "EMERGENCY", "AUTH"];
 
-/** Day-of-month list for the audit window, e.g. [1, 2, 3] → "Dec 1"… */
-export const AUDIT_DAYS = [1, 2, 3];
-
 export function allRoomIds(
   logs: AccessLogEntry[],
   reservations: Reservation[],
@@ -45,7 +43,9 @@ export function buildRoomSummary(
   room: string,
   logs: AccessLogEntry[],
   reservations: Reservation[],
-  anomalies: Anomaly[]
+  anomalies: Anomaly[],
+  /** Days shown in the access-frequency chart ("YYYY-MM-DD"); community fallback. */
+  context: { days: string[]; community: string }
 ): RoomSummary {
   const events = logs
     .filter((l) => l.room === room)
@@ -61,14 +61,14 @@ export function buildRoomSummary(
   return {
     room,
     floor: Math.floor(Number(room) / 100),
-    building: events[0]?.building ?? "Tower A",
-    community: events[0]?.community ?? "Bayview Grand",
+    building: events[0]?.building ?? "",
+    community: events[0]?.community || context.community,
     reservations: roomReservations,
     currentGuest: roomReservations.find((r) => r.status === "Checked In")?.guest ?? null,
     events,
-    perDay: AUDIT_DAYS.map((day) => ({
-      label: `Dec ${day}`,
-      count: events.filter((e) => Number(e.openTime.slice(8, 10)) === day).length,
+    perDay: context.days.map((day) => ({
+      label: shortDay(day),
+      count: events.filter((e) => e.openTime.startsWith(day)).length,
     })),
     flaggedCount: events.filter((e) => e.audit === "flagged").length,
     cardTypes: CARD_ORDER.filter((t) => events.some((e) => e.cardType === t)),

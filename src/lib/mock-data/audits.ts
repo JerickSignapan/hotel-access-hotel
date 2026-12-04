@@ -29,6 +29,16 @@ export interface AuditRun {
   };
   /** Present when status is "Failed". */
   error?: string;
+  /** Progress of the AI wording step (Ollama). */
+  ai?: {
+    status: "running" | "done" | "failed";
+    done: number;
+    total: number;
+    model?: string;
+    error?: string;
+    /** Items where the AI answer failed the number check, so the rule text was kept. */
+    kept?: number;
+  };
   /** Imported row counts (set when a real upload is submitted). */
   imported?: { doorEvents: number; reservations: number; rooms: number; period: string };
 }

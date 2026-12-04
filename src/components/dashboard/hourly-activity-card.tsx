@@ -23,13 +23,13 @@ export function HourlyActivityCard({
   const isUnusual = (h: number) => h >= unusualHours.start && h < unusualHours.end;
 
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <PanelHeader
         title="Access activity by hour"
         subtitle={`All door openings, ${rangeLabel} combined · peak at ${formatHour(peakHour)}`}
       />
       <ColumnChart
-        className="mt-6 h-[214px]"
+        className="mt-6 h-53.5"
         data={data}
         xLabels={HOUR_LABELS}
         formatIndex={formatHour}

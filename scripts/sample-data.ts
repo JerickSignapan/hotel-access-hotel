@@ -28,22 +28,31 @@ function manilaDate(display: string, year = 2026) {
   return new Date(`${year}-${pad(MONTHS.indexOf(mon) + 1)}-${pad(day)}T${pad(hour)}:${min}:00+08:00`);
 }
 
-const SAMPLE_COLLECTIONS = [
-  "anomalies",
-  "accessEvents",
-  "reservations",
-  "auditRuns",
-  "notes",
-  "exports",
-  "auditTrail",
-] as const;
+/** Only the design's sample records — real uploads are never touched. */
+const SAMPLE_AUDIT_IDS = auditRuns.map((r) => r.id);
+const SAMPLE_ANOMALY_IDS = anomalies.map((a) => a.id);
+const SAMPLE_EXPORTS = ["Audit_AUD-2026-030.pdf", "Audit_AUD-2026-029.xlsx"];
 
 export async function hasSampleData(db: Db) {
-  return (await collectionsOf(db).auditRuns.countDocuments()) > 0;
+  return (await collectionsOf(db).auditRuns.countDocuments({ _id: { $in: SAMPLE_AUDIT_IDS } })) > 0;
 }
 
 export async function clearSampleData(db: Db) {
-  for (const name of SAMPLE_COLLECTIONS) await db.collection(name).deleteMany({});
+  const c = collectionsOf(db);
+  // Sample runs have no createdAt; a real upload that happens to reuse an id is left alone.
+  const sampleRuns = { _id: { $in: SAMPLE_AUDIT_IDS }, createdAt: { $exists: false } };
+  const ids = (await c.auditRuns.find(sampleRuns, { projection: { _id: 1 } }).toArray()).map((r) => r._id);
+  const byAudit = { auditId: { $in: ids } };
+  const removed = {
+    auditRuns: (await c.auditRuns.deleteMany({ _id: { $in: ids } })).deletedCount,
+    anomalies: (await c.anomalies.deleteMany(byAudit)).deletedCount,
+    accessEvents: (await c.accessEvents.deleteMany(byAudit)).deletedCount,
+    reservations: (await c.reservations.deleteMany(byAudit)).deletedCount,
+    notes: (await c.notes.deleteMany({ anomalyId: { $in: SAMPLE_ANOMALY_IDS } })).deletedCount,
+    auditTrail: (await c.auditTrail.deleteMany({ entity: "anomaly", entityId: { $in: SAMPLE_ANOMALY_IDS } })).deletedCount,
+    exports: (await c.exports.deleteMany({ filename: { $in: SAMPLE_EXPORTS }, userId: null })).deletedCount,
+  };
+  return removed;
 }
 
 export async function loadSampleData(db: Db) {

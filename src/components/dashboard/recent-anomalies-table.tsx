@@ -29,7 +29,7 @@ export function RecentAnomaliesTable({ anomalies }: { anomalies: Anomaly[] }) {
   return (
     <Panel className="overflow-hidden">
       <PanelHeader
-        className="px-[18px] pt-[18px] pb-4"
+        className="px-4.5 pt-4.5 pb-4"
         title="Recent anomalies"
         subtitle="Flagged for human verification — a flag is not a finding of wrongdoing."
         action={
@@ -43,13 +43,13 @@ export function RecentAnomaliesTable({ anomalies }: { anomalies: Anomaly[] }) {
         }
       />
 
-      <Table className="min-w-[1040px] text-[13.5px]">
+      <Table className="min-w-260 text-[13.5px]">
         <TableHeader>
           <TableRow className="border-hairline bg-surface-muted border-t hover:bg-transparent">
             {columns.map((c) => (
               <TableHead
                 key={c}
-                className="text-ink-soft h-[38px] px-3 text-[12.5px] font-semibold first:pl-3"
+                className="text-ink-soft h-9.5 px-3 text-[12.5px] font-semibold first:pl-3"
               >
                 {c}
               </TableHead>
@@ -66,24 +66,24 @@ export function RecentAnomaliesTable({ anomalies }: { anomalies: Anomaly[] }) {
               <TableCell className="px-3">
                 <CardTypeBadge type={a.cardType} />
               </TableCell>
-              <TableCell className="text-ink max-w-[130px] px-3 whitespace-normal">
+              <TableCell className="text-ink max-w-32.5 px-3 whitespace-normal">
                 {a.holder}
               </TableCell>
               <TableCell className="text-ink px-3">{a.accessAt}</TableCell>
-              <TableCell className="text-ink max-w-[130px] px-3 whitespace-normal">
+              <TableCell className="text-ink max-w-32.5 px-3 whitespace-normal">
                 {a.category}
               </TableCell>
-              <TableCell className="text-ink-soft w-[200px] max-w-[200px] px-3 py-3.5 text-[13px] leading-[1.45] whitespace-normal">
+              <TableCell className="text-ink-soft w-50 max-w-50 px-3 py-3.5 text-[13px] leading-[1.45] whitespace-normal">
                 {a.shortExplanation}
               </TableCell>
               <TableCell className="px-3">
                 <StatusBadge status={a.status} />
               </TableCell>
-              <TableCell className="px-3 pr-[18px]">
+              <TableCell className="px-3 pr-4.5">
                 <Button
                   asChild
                   variant="outline"
-                  className="border-input text-teal hover:text-teal h-[34px] rounded-lg px-3 text-[13.5px] font-semibold shadow-none"
+                  className="border-input text-teal hover:text-teal h-8.5 rounded-lg px-3 text-[13.5px] font-semibold shadow-none"
                 >
                   <Link href={`/anomalies/${a.id}`}>View details</Link>
                 </Button>

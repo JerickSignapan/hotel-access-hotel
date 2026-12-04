@@ -54,7 +54,7 @@ export function ReservationDetailPanel({
 
       <h3 className="text-ink mt-5 text-[15px] font-bold">Matching door access</h3>
       {detail.events.length ? (
-        <ul className="divide-hairline scrollbar-thin mt-1.5 max-h-[300px] divide-y overflow-y-auto pr-1">
+        <ul className="divide-hairline scrollbar-thin mt-1.5 max-h-75 divide-y overflow-y-auto pr-1">
           {detail.events.map((e) => (
             <li key={e.id} className="flex items-center gap-2.5 py-2.5 text-[12.5px]">
               <span className={cn("size-2 shrink-0 rounded-full", eventDot(e))} aria-hidden />

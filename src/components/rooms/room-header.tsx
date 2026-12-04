@@ -25,14 +25,21 @@ export function RoomHeader({ summary }: { summary: RoomSummary }) {
     : "No current guest";
 
   return (
-    <Panel className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-[18px]">
+    <Panel className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4.5">
       <span className="bg-nav flex size-14 shrink-0 items-center justify-center rounded-xl text-[20px] font-bold text-white">
         {summary.room}
       </span>
       <div className="min-w-0 flex-1">
         <h2 className="text-ink text-[20px] leading-tight font-bold">Room {summary.room}</h2>
         <p className="text-ink-soft mt-1 text-[13.5px]">
-          {summary.community} · {summary.building} · Floor {summary.floor} · {occupancy}
+          {[
+            summary.community,
+            summary.building.toLowerCase() !== summary.community.toLowerCase() && summary.building,
+            `Floor ${summary.floor}`,
+            occupancy,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       <div className="flex items-center gap-4">
@@ -40,7 +47,7 @@ export function RoomHeader({ summary }: { summary: RoomSummary }) {
         <Button
           asChild
           variant="outline"
-          className="border-input text-ink h-[38px] rounded-lg px-3.5 text-[13.5px] font-semibold shadow-none"
+          className="border-input text-ink h-9.5 rounded-lg px-3.5 text-[13.5px] font-semibold shadow-none"
         >
           <Link href="/rooms">All rooms</Link>
         </Button>

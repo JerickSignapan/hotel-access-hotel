@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { shortName } from "@/lib/auth/roles";
+import { shortName, type Role } from "@/lib/auth/roles";
 import { formatDateInZone } from "@/lib/format";
 import type { AuditRun } from "@/lib/mock-data/audits";
 import { defaultSettings, type AppSettings } from "@/lib/settings";
@@ -19,10 +19,23 @@ import type { AnomalyDoc, AuditMetrics, AuditRunDoc, TrailDoc } from "./mongo";
 
 /* ---------- Mappers: DB documents → UI types ---------- */
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Older findings only have "Dec 3 · 11:35 AM"; rebuild the date using the audit id's year. */
+function isoFromDisplay(display: string, auditId: string) {
+  const m = /^(\w{3}) (\d{1,2}) · (\d{1,2}):(\d{2}) (AM|PM)$/.exec(display);
+  const year = /AUD-(\d{4})/.exec(auditId)?.[1];
+  if (!m || !year) return undefined;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hour = (Number(m[3]) % 12) + (m[5] === "PM" ? 12 : 0);
+  return `${year}-${pad(MONTHS.indexOf(m[1]) + 1)}-${pad(Number(m[2]))}T${pad(hour)}:${m[4]}:00`;
+}
+
 function toAnomaly(d: AnomalyDoc): Anomaly {
-  const { _id, auditId: _a, seq: _s, updatedAt: _u, investigator, ...rest } = d;
+  const { _id, auditId, seq: _s, updatedAt: _u, investigator, ...rest } = d;
   return {
     ...rest,
+    accessAtIso: rest.accessAtIso ?? isoFromDisplay(rest.accessAt, auditId),
     id: _id,
     investigator: investigator?.name,
     investigatorId: investigator?.id,
@@ -30,7 +43,7 @@ function toAnomaly(d: AnomalyDoc): Anomaly {
 }
 
 function toAuditRun(d: AuditRunDoc): AuditRun {
-  const { _id, hasData: _h, metrics: _m, ...rest } = d;
+  const { _id, hasData: _h, metrics: _m, period: _p, ...rest } = d;
   return { ...rest, id: _id };
 }
 
@@ -49,18 +62,44 @@ export const getSettings = cache(async (): Promise<AppSettings> => {
 export interface CurrentAudit {
   run: AuditRun;
   metrics: AuditMetrics;
+  /** Analysed dates, "YYYY-MM-DD". */
+  period: { from: string; to: string };
 }
 
-/** The newest audit run that has stored findings. */
+/** Sample audits have no stored period — use the first and last door event. */
+async function periodOf(doc: AuditRunDoc) {
+  if (doc.period) return doc.period;
+  const { accessEvents } = await collections();
+  const [first, last] = await Promise.all([
+    accessEvents.findOne({ auditId: doc._id }, { sort: { openTime: 1 }, projection: { openTime: 1 } }),
+    accessEvents.findOne({ auditId: doc._id }, { sort: { openTime: -1 }, projection: { openTime: 1 } }),
+  ]);
+  const fallback = doc.uploadedAt.slice(0, 10);
+  return { from: first?.openTime.slice(0, 10) ?? fallback, to: last?.openTime.slice(0, 10) ?? fallback };
+}
+
+/**
+ * The newest audit run that has stored findings. Real uploads (which have
+ * createdAt) win over the design's sample audit, whose dates are made up.
+ */
 export const getCurrentAudit = cache(async (): Promise<CurrentAudit | null> => {
   const { auditRuns } = await collections();
   const doc = await auditRuns.findOne(
     { hasData: true, status: "Completed" },
-    { sort: { uploadedAt: -1 } }
+    { sort: { createdAt: -1, uploadedAt: -1 } }
   );
   if (!doc?.metrics) return null;
-  return { run: toAuditRun(doc), metrics: doc.metrics };
+  return { run: toAuditRun(doc), metrics: doc.metrics, period: await periodOf(doc) };
 });
+
+/** A specific completed audit (Audit History → View results). */
+export async function getAuditById(id: string): Promise<CurrentAudit | null> {
+  if (!/^AUD-\d{4}-\d{3,}$/.test(id)) return null;
+  const { auditRuns } = await collections();
+  const doc = await auditRuns.findOne({ _id: id, hasData: true, status: "Completed" });
+  if (!doc?.metrics) return null;
+  return { run: toAuditRun(doc), metrics: doc.metrics, period: await periodOf(doc) };
+}
 
 /** The audit session being prepared on Upload & Analyze, if any. */
 export async function getDraftAudit(): Promise<{ id: string; uploads: AuditRunDoc["uploads"] } | null> {
@@ -94,6 +133,25 @@ export const countNewAnomalies = cache(async (): Promise<number> => {
   if (!current) return 0;
   const { anomalies } = await collections();
   return anomalies.countDocuments({ auditId: current.run.id, status: "new" });
+});
+
+export interface NotificationItem {
+  id: string;
+  risk: Anomaly["risk"];
+  room: string;
+  category: Anomaly["category"];
+  accessAt: string;
+}
+
+/** Newest audit's findings nobody has looked at yet, riskiest first (header bell). */
+export const listNewFindings = cache(async (limit = 8): Promise<NotificationItem[]> => {
+  const current = await getCurrentAudit();
+  if (!current) return [];
+  const { anomalies } = await collections();
+  const docs = await anomalies
+    .find({ auditId: current.run.id, status: "new" }, { sort: { seq: 1 }, limit, projection: { risk: 1, room: 1, category: 1, accessAt: 1 } })
+    .toArray();
+  return docs.map((d) => ({ id: d._id, risk: d.risk, room: d.room, category: d.category, accessAt: d.accessAt }));
 });
 
 export async function listAccessEvents(auditId: string): Promise<AccessLogEntry[]> {
@@ -165,6 +223,34 @@ export async function listInvestigators(): Promise<Investigator[]> {
     .find({ active: true, role: { $in: ["admin", "investigator"] } }, { sort: { name: 1 } })
     .toArray();
   return docs.map((u) => ({ id: u._id.toHexString(), name: u.name }));
+}
+
+export interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  locked: boolean;
+  mustChangePassword: boolean;
+  lastLogin: string | null;
+}
+
+/** Everyone who can sign in, for the Users page (administrators only). */
+export async function listUsers(): Promise<UserRow[]> {
+  const [{ users }, settings] = await Promise.all([collections(), getSettings()]);
+  const docs = await users.find({}, { sort: { active: -1, name: 1 } }).toArray();
+  const now = new Date();
+  return docs.map((u) => ({
+    id: u._id.toHexString(),
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    active: u.active,
+    locked: Boolean(u.lockedUntil && u.lockedUntil > now),
+    mustChangePassword: u.mustChangePassword === true,
+    lastLogin: u.lastLoginAt ? formatDateInZone(u.lastLoginAt, settings.timezone) : null,
+  }));
 }
 
 export interface ExportEntry {

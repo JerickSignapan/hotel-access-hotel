@@ -203,6 +203,7 @@ function sanitizeSettings(input: unknown): AppSettings | null {
     authorisedHolders: Array.isArray(s.authorisedHolders)
       ? [...new Set(s.authorisedHolders.filter((h) => typeof h === "string").map((h) => normaliseHolder(h as string)).filter(Boolean))].slice(0, 100)
       : [],
+    retentionDays: s.retentionDays === undefined ? defaultSettings.retentionDays : int(s.retentionDays),
     ai: {
       explanations: ai.explanations === true,
       executiveSummary: ai.executiveSummary === true,

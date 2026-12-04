@@ -5,7 +5,7 @@ import { formatLongDateTime } from "@/lib/format";
 import type { EvidenceRow } from "@/lib/investigation";
 import { cn } from "@/lib/utils";
 
-const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[38px] px-3 text-[12.5px] font-semibold";
+const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-9.5 px-3 text-[12.5px] font-semibold";
 const columns = [
   "Open time",
   "Room",
@@ -26,7 +26,7 @@ export function EvidenceTable({ room, rows }: { room: string; rows: EvidenceRow[
         title="Door access evidence"
         subtitle={`Matching doorlock records for Room ${room} · ${rows.length} records`}
       />
-      <div className="border-hairline scrollbar-thin max-h-[560px] overflow-auto border-t">
+      <div className="border-hairline scrollbar-thin max-h-140 overflow-auto border-t">
         <table className="w-full text-[13.5px]">
           <TableHeader className="[&_tr]:border-hairline">
             <TableRow className="hover:bg-transparent">

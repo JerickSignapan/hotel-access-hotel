@@ -15,9 +15,9 @@ export function RoomRiskCard({ rooms }: { rooms: RoomRisk[] }) {
   const max = Math.max(...rooms.map((r) => r.flaggedEvents), 1);
 
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <PanelHeader title="Room risk overview" subtitle="Rooms ranked by flagged door events" />
-      <ul className="mt-3 space-y-[8px]">
+      <ul className="mt-3 space-y-2">
         {rooms.map((r) => (
           <li key={r.room}>
             <Link
@@ -25,10 +25,10 @@ export function RoomRiskCard({ rooms }: { rooms: RoomRisk[] }) {
               className="group flex items-center gap-4 text-[13.5px]"
               title={`Room ${r.room}: ${r.flaggedEvents} flagged events`}
             >
-              <span className="text-ink w-[72px] shrink-0 font-medium whitespace-nowrap group-hover:underline">
+              <span className="text-ink w-18 shrink-0 font-medium whitespace-nowrap group-hover:underline">
                 Room {r.room}
               </span>
-              <span className="h-[14px] flex-1 overflow-hidden rounded-[3px] bg-[#eef1f5]">
+              <span className="h-3.5 flex-1 overflow-hidden rounded-[3px] bg-[#eef1f5]">
                 <span
                   className="block h-full rounded-[3px]"
                   style={{

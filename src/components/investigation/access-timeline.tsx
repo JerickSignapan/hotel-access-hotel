@@ -55,7 +55,7 @@ export function AccessTimeline({ investigation }: { investigation: Investigation
             <Marker
               key={e.id}
               left={pct(e.minutes)}
-              className={e.holderKind === "staff" ? cn("size-[11px] rounded-[2px]", STAFF_SQUARE) : cn("size-3 rounded-full", TEAL_DOT)}
+              className={e.holderKind === "staff" ? cn("size-2.75 rounded-[2px]", STAFF_SQUARE) : cn("size-3 rounded-full", TEAL_DOT)}
               label={`${formatShortDateTime(e.openTime)} · ${e.holder}`}
             />
           ))}
@@ -119,7 +119,7 @@ function LaneLabel({ children, className }: { children: ReactNode; className?: s
 }
 
 function Lane({ children, className }: { children?: ReactNode; className?: string }) {
-  return <div className={cn("bg-surface-muted relative h-[34px] rounded-md", className)}>{children}</div>;
+  return <div className={cn("bg-surface-muted relative h-8.5 rounded-md", className)}>{children}</div>;
 }
 
 function Marker({ left, className, label }: { left: string; className: string; label: string }) {

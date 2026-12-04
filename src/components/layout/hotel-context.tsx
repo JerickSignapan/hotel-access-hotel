@@ -2,13 +2,28 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-/** Hotel/property label from Settings, for the header's property picker. */
-const HotelContext = createContext<string>("");
+import type { NotificationItem } from "@/server/repo";
 
-export function HotelProvider({ label, children }: { label: string; children: ReactNode }) {
-  return <HotelContext.Provider value={label}>{children}</HotelContext.Provider>;
+/** Shared header data: hotel label from Settings and the bell's new findings. */
+interface HeaderData {
+  label: string;
+  notifications: { count: number; items: NotificationItem[] };
+}
+
+const HotelContext = createContext<HeaderData>({ label: "", notifications: { count: 0, items: [] } });
+
+export function HotelProvider({
+  label,
+  notifications,
+  children,
+}: HeaderData & { children: ReactNode }) {
+  return <HotelContext.Provider value={{ label, notifications }}>{children}</HotelContext.Provider>;
 }
 
 export function useHotelLabel() {
-  return useContext(HotelContext);
+  return useContext(HotelContext).label;
+}
+
+export function useNotifications() {
+  return useContext(HotelContext).notifications;
 }

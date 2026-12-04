@@ -21,7 +21,7 @@ function Switch({
       aria-checked={checked}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex h-[22px] w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors outline-none",
+        "relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors outline-none",
         "focus-visible:ring-ring/50 focus-visible:ring-[3px]",
         checked ? "bg-teal" : "bg-[#cbd2dc]",
         className
@@ -30,8 +30,8 @@ function Switch({
     >
       <span
         className={cn(
-          "block size-[18px] rounded-full bg-white shadow-sm transition-transform",
-          checked ? "translate-x-[20px]" : "translate-x-[2px]"
+          "block size-4.5 rounded-full bg-white shadow-sm transition-transform",
+          checked ? "translate-x-5" : "translate-x-0.5"
         )}
       />
     </button>

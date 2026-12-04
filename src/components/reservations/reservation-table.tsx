@@ -7,7 +7,7 @@ import { formatLongDate } from "@/lib/format";
 import type { Reservation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[38px] px-3 text-[12.5px] font-semibold";
+const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-9.5 px-3 text-[12.5px] font-semibold";
 
 export function ReservationTable({
   rows,
@@ -20,8 +20,8 @@ export function ReservationTable({
 }) {
   return (
     <Panel className="min-w-0 overflow-hidden">
-      <div className="scrollbar-thin max-h-[680px] overflow-auto">
-        <table className="w-full min-w-[700px] text-[13.5px]">
+      <div className="scrollbar-thin max-h-170 overflow-auto">
+        <table className="w-full min-w-175 text-[13.5px]">
           <TableHeader className="[&_tr]:border-hairline">
             <TableRow className="hover:bg-transparent">
               <TableHead className={th}>Reservation no.</TableHead>
@@ -63,10 +63,10 @@ export function ReservationTable({
                         {r.id}
                       </button>
                     </TableCell>
-                    <TableCell className="text-ink max-w-[130px] px-3 whitespace-normal">
+                    <TableCell className="text-ink max-w-32.5 px-3 whitespace-normal">
                       {r.guest}
                     </TableCell>
-                    <TableCell className="text-ink max-w-[80px] px-3 font-semibold whitespace-normal">
+                    <TableCell className="text-ink max-w-20 px-3 font-semibold whitespace-normal">
                       {r.rooms.join(", ")}
                     </TableCell>
                     <TableCell className="px-3">

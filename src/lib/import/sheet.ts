@@ -21,11 +21,13 @@ const norm = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim().toLower
  * title/preamble rows above the header and footer rows (e.g. "Filters").
  */
 export function readTable(data: ArrayBuffer | Uint8Array, expected: string[], minMatches: number): SheetTable {
-  const wb = XLSX.read(data, { type: "array", cellDates: true, dense: true });
+  // sheetStubs keeps formula cells that have no cached value (see fillHyperlinkFormulas).
+  const wb = XLSX.read(data, { type: "array", cellDates: true, dense: true, sheetStubs: true, cellFormula: true });
   const wanted = new Set(expected.map(norm));
 
   let best: { sheetName: string; grid: unknown[][]; index: number; score: number } | null = null;
   for (const sheetName of wb.SheetNames) {
+    fillHyperlinkFormulas(wb.Sheets[sheetName]);
     const grid = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[sheetName], {
       header: 1,
       raw: true,
@@ -66,6 +68,30 @@ export function readTable(data: ArrayBuffer | Uint8Array, expected: string[], mi
   });
 
   return { sheetName: best.sheetName, headers: headers.filter(Boolean), headerRow: best.index + 1, rows };
+}
+
+/**
+ * Some PMS exports (Cloudbeds) write cells as =HYPERLINK("url", "label") with
+ * no cached result. Excel recalculates and shows the label, but a parser only
+ * sees an empty value — so take the label from the formula itself.
+ */
+function fillHyperlinkFormulas(ws: XLSX.WorkSheet) {
+  const apply = (c: XLSX.CellObject | undefined) => {
+    if (!c?.f) return;
+    const empty = c.t === "z" || c.v === undefined || c.v === null || String(c.v) === "";
+    if (!empty) return;
+    const m = /^\s*HYPERLINK\(\s*"(?:[^"]|"")*"\s*,\s*"((?:[^"]|"")*)"\s*\)\s*$/i.exec(c.f);
+    if (!m) return;
+    c.t = "s";
+    c.v = m[1].replace(/""/g, '"');
+    delete c.w;
+  };
+  const dense = (ws as { "!data"?: (XLSX.CellObject | undefined)[][] })["!data"];
+  if (dense) {
+    dense.forEach((row) => row?.forEach(apply));
+  } else {
+    Object.keys(ws).forEach((k) => k[0] !== "!" && apply(ws[k] as XLSX.CellObject));
+  }
 }
 
 export class ImportError extends Error {}

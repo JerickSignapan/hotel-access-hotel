@@ -14,7 +14,7 @@ function CardTitle({ children, className }: { children: ReactNode; className?: s
 
 export function RoomReservationsCard({ summary }: { summary: RoomSummary }) {
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <CardTitle>Reservations</CardTitle>
       {summary.reservations.length ? (
         <ul className="mt-3 space-y-2">
@@ -42,9 +42,9 @@ export function RoomReservationsCard({ summary }: { summary: RoomSummary }) {
 export function AccessFrequencyCard({ summary }: { summary: RoomSummary }) {
   const max = Math.max(1, ...summary.perDay.map((d) => d.count));
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <CardTitle>Access frequency</CardTitle>
-      <div className="mt-4 flex h-[110px] items-end gap-[18px] border-b border-[#cfd6e0] px-2">
+      <div className="mt-4 flex h-27.5 items-end gap-4.5 border-b border-[#cfd6e0] px-2">
         {summary.perDay.map((d) => (
           <div key={d.label} className="flex h-full flex-1 flex-col items-center justify-end">
             <span className="text-ink mb-1 text-[12.5px] font-semibold">{d.count}</span>
@@ -56,7 +56,7 @@ export function AccessFrequencyCard({ summary }: { summary: RoomSummary }) {
           </div>
         ))}
       </div>
-      <div className="mt-2 flex gap-[18px] px-2">
+      <div className="mt-2 flex gap-4.5 px-2">
         {summary.perDay.map((d) => (
           <span key={d.label} className="text-subtle flex-1 text-center text-[11.5px]">
             {d.label}
@@ -69,7 +69,7 @@ export function AccessFrequencyCard({ summary }: { summary: RoomSummary }) {
 
 export function HoldersCard({ summary }: { summary: RoomSummary }) {
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <CardTitle>Card types &amp; holders</CardTitle>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {summary.cardTypes.map((t) => (

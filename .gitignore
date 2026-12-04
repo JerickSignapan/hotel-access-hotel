@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-prod/
 /out/
 
 # production
@@ -43,3 +44,6 @@ next-env.d.ts
 
 # Real report files (guest data) — never commit
 /sample-reports/
+
+# Database backups (guest data) — never commit
+/backups/

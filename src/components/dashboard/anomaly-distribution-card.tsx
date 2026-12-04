@@ -5,7 +5,7 @@ export function AnomalyDistributionCard({ segments }: { segments: DonutSegment[]
   const total = segments.reduce((s, d) => s + d.value, 0);
 
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <PanelHeader title="Anomaly distribution" subtitle={`${total} findings by category`} />
       <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-8 sm:pl-3">
         <DonutChart
@@ -17,7 +17,7 @@ export function AnomalyDistributionCard({ segments }: { segments: DonutSegment[]
             </>
           }
         />
-        <ul className="w-full flex-1 space-y-[9px]">
+        <ul className="w-full flex-1 space-y-2.25">
           {segments.map((s) => (
             <li key={s.label} className="flex items-center gap-2.5 text-[13.5px]">
               <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: s.color }} />

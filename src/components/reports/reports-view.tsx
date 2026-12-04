@@ -13,6 +13,7 @@ import {
   type ReportSource,
 } from "@/lib/report/report-model";
 import { recordExport } from "@/server/actions";
+import { dateOptions } from "@/lib/date-filter";
 import { ExportScopeCard } from "./export-scope-card";
 import { RecentExportsCard, type ExportRecord } from "./recent-exports-card";
 import { ExcelReportCard, PdfReportCard } from "./report-cards";
@@ -39,6 +40,14 @@ export function ReportsView({
 
   const anomalyRooms = useMemo(
     () => [...new Set(source.anomalies.map((a) => a.room))].sort((a, b) => Number(a) - Number(b)),
+    [source.anomalies]
+  );
+  // Days (or months, for long periods) that have findings — for "Export by date".
+  const findingDates = useMemo(
+    () =>
+      dateOptions(source.anomalies.map((a) => a.accessAtIso).filter((t): t is string => Boolean(t))).filter(
+        (d) => d.value !== "all"
+      ),
     [source.anomalies]
   );
   const preview = useMemo(
@@ -93,7 +102,7 @@ export function ReportsView({
   }
 
   return (
-    <div className="grid gap-[18px] xl:grid-cols-2">
+    <div className="grid gap-4.5 xl:grid-cols-2">
       <ExcelReportCard
         selected={sheets}
         onToggle={toggleSheet}
@@ -106,6 +115,7 @@ export function ReportsView({
         scope={scope}
         onChange={setScope}
         rooms={anomalyRooms}
+        dates={findingDates}
         matchCount={preview.anomalies.length}
       />
       <RecentExportsCard

@@ -39,10 +39,10 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
   const Icon = kpiIcons[kpi.id] ?? Activity;
 
   return (
-    <div className="border-hairline flex min-h-[172px] flex-col rounded-xl border bg-white p-4">
+    <div className="border-hairline flex min-h-43 flex-col rounded-xl border bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <span className={cn("flex size-9 items-center justify-center rounded-lg", tone.tile)}>
-          <Icon className="size-[18px]" strokeWidth={2} />
+          <Icon className="size-4.5" strokeWidth={2} />
         </span>
         <Sparkline data={kpi.trend} color={tone.stroke} />
       </div>
@@ -53,7 +53,7 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
         <p className="text-subtle flex-1 text-[13.5px] leading-[1.45]">{kpi.label}</p>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2 py-[3px] text-[12px] font-semibold whitespace-nowrap",
+            "shrink-0 rounded-full px-2 py-0.75 text-[12px] font-semibold whitespace-nowrap",
             chipStyles[kpi.chip.tone]
           )}
         >
@@ -66,7 +66,7 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
 
 export function KpiGrid({ kpis }: { kpis: Kpi[] }) {
   return (
-    <div className="grid grid-cols-1 gap-[18px] min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+    <div className="grid grid-cols-1 gap-4.5 min-[420px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
       {kpis.map((k) => (
         <KpiCard key={k.id} kpi={k} />
       ))}

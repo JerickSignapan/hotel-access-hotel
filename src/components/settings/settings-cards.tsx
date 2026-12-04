@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 type Patch = (change: Partial<AppSettings>) => void;
 
 const inputClass =
-  "border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-[42px] w-full rounded-lg border bg-white px-3 text-[14px] outline-none focus-visible:ring-[3px] aria-invalid:border-risk-high";
+  "border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-10.5 w-full rounded-lg border bg-white px-3 text-[14px] outline-none focus-visible:ring-[3px] aria-invalid:border-risk-high";
 
 function CardTitle({ children }: { children: ReactNode }) {
   return <h2 className="text-ink text-[17px] font-bold">{children}</h2>;
@@ -95,7 +95,7 @@ export function HotelConfigCard({
         <Field id="timezone" label="Timezone">
           <NativeSelect
             id="timezone"
-            className="h-[42px] text-[14px]"
+            className="h-10.5 text-[14px]"
             value={value.timezone}
             onChange={(e) => onChange({ timezone: e.target.value })}
           >
@@ -106,7 +106,21 @@ export function HotelConfigCard({
             ))}
           </NativeSelect>
         </Field>
+        <Field id="retentionDays" label="Keep audit data for (days, 0 = forever)" error={errors.retentionDays}>
+          <NumberInput
+            id="retentionDays"
+            min={0}
+            max={3650}
+            value={value.retentionDays}
+            onChange={(v) => onChange({ retentionDays: v })}
+            error={errors.retentionDays}
+          />
+        </Field>
       </div>
+      <p className="text-subtle mt-3 text-[12.5px] leading-normal">
+        Audits contain guest names and room access times. Older audits are deleted automatically
+        (Data Privacy Act: keep personal data only as long as needed).
+      </p>
     </Panel>
   );
 }
@@ -265,7 +279,7 @@ export function CardRulesCard({ value, onChange }: { value: AppSettings; onChang
               <Field id={id} label="Audit rule">
                 <NativeSelect
                   id={id}
-                  className="h-[38px] text-[13.5px]"
+                  className="h-9.5 text-[13.5px]"
                   value={value.cardRules[type]}
                   onChange={(e) =>
                     onChange({
@@ -370,9 +384,9 @@ export function HoldersCard({ value, onChange }: { value: AppSettings; onChange:
 /* ---------- AI settings ---------- */
 
 const aiToggles: { key: keyof Omit<AppSettings["ai"], "sensitivity">; title: string; description: string }[] = [
-  { key: "explanations", title: "AI explanations", description: "Plain-language reason for every flag" },
-  { key: "executiveSummary", title: "Executive summary generation", description: "Write a summary after each analysis" },
-  { key: "showConfidence", title: "Show confidence", description: "Display model confidence on findings" },
+  { key: "explanations", title: "AI explanations", description: "Rewrite each finding in plain language (local Ollama model)" },
+  { key: "executiveSummary", title: "Executive summary generation", description: "AI-written summary after each analysis" },
+  { key: "showConfidence", title: "Show wording source", description: "Say whether text came from the rules or the AI model" },
 ];
 
 export function AiSettingsCard({ value, onChange }: { value: AppSettings; onChange: Patch }) {
@@ -399,22 +413,10 @@ export function AiSettingsCard({ value, onChange }: { value: AppSettings; onChan
           );
         })}
       </ul>
-      <div className="mt-3.5">
-        <Field id="aiSensitivity" label="Analysis sensitivity">
-          <NativeSelect
-            id="aiSensitivity"
-            className="h-10 text-[14px]"
-            value={value.ai.sensitivity}
-            onChange={(e) =>
-              onChange({ ai: { ...value.ai, sensitivity: e.target.value as Sensitivity } })
-            }
-          >
-            <option value="low">Low</option>
-            <option value="balanced">Balanced</option>
-            <option value="high">High</option>
-          </NativeSelect>
-        </Field>
-      </div>
+      <p className="text-subtle mt-3 text-[12.5px] leading-normal">
+        The AI only words the findings — what gets flagged is set by Audit rules (including risk
+        sensitivity). AI text with numbers that don’t match the data is replaced by the rule-based text.
+      </p>
     </Panel>
   );
 }

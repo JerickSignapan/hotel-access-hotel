@@ -13,6 +13,7 @@ import {
   type SortKey,
   type SortState,
 } from "@/lib/access-log-query";
+import { dateOptions, floorsOf } from "@/lib/date-filter";
 import { downloadCsv } from "@/lib/download";
 import type { AccessLogEntry } from "@/lib/types";
 import { AccessLogFiltersBar } from "./access-log-filters";
@@ -22,11 +23,14 @@ const PAGE_SIZE = 12;
 
 export function AccessLogsView({
   logs,
-  fullReportRows,
+  period,
 }: {
   logs: AccessLogEntry[];
-  fullReportRows: number;
+  /** Analysed dates; events outside them show as "Not analysed". */
+  period: { from: string; to: string };
 }) {
+  const dates = useMemo(() => dateOptions(logs.map((l) => l.openTime), { short: true, focus: period }), [logs, period]);
+  const floors = useMemo(() => floorsOf(logs), [logs]);
   const [filters, setFilters] = useState<AccessLogFilters>(defaultAccessLogFilters);
   const [sort, setSort] = useState<SortState>({ key: "openTime", dir: "desc" });
   const [page, setPage] = useState(1);
@@ -61,10 +65,12 @@ export function AccessLogsView({
   }
 
   return (
-    <div className="space-y-[18px]">
+    <div className="space-y-4.5">
       <AccessLogFiltersBar
         filters={filters}
         onChange={updateFilter}
+        dateOptions={dates}
+        floors={floors}
         exportDisabled={filtered.length === 0}
         onExport={() => downloadCsv("access-logs-filtered.csv", accessLogsToCsv(filtered))}
       />
@@ -75,8 +81,8 @@ export function AccessLogsView({
           <p className="text-ink-soft text-[13px]">
             {filtered.length === 0
               ? "No records"
-              : `Showing ${start + 1}–${start + visible.length} of ${filtered.length} records`}{" "}
-            in this sample · {fullReportRows.toLocaleString()} in full report
+              : `Showing ${start + 1}–${start + visible.length} of ${filtered.length.toLocaleString()} records`}
+            {filtered.length !== logs.length && ` · ${logs.length.toLocaleString()} in the report`}
           </p>
           <Pagination page={current} pageCount={pageCount} onPageChange={setPage} />
         </div>

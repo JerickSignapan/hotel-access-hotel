@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { loginAction, type LoginState } from "@/server/auth-actions";
 
 const inputClass =
-  "border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-[44px] w-full rounded-lg border bg-white px-3 text-[14px] outline-none focus-visible:ring-[3px]";
+  "border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-11 w-full rounded-lg border bg-white px-3 text-[14px] outline-none focus-visible:ring-[3px]";
 
 export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {

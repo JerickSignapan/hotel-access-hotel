@@ -23,7 +23,7 @@ export default async function LoginPage({
 
   return (
     <main className="bg-page flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-[400px]">
+      <div className="w-full max-w-100">
         <div className="bg-nav flex items-center gap-3 rounded-t-xl px-6 py-5">
           <BrandMark />
           <div>

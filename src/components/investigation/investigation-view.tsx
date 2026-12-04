@@ -102,7 +102,7 @@ export function InvestigationView({
   }
 
   return (
-    <div className="space-y-[18px]">
+    <div className="space-y-4.5">
       <FindingHeader
         anomaly={anomaly}
         status={status}
@@ -110,14 +110,18 @@ export function InvestigationView({
         onExport={exportFinding}
       />
 
-      <div className="grid gap-[18px] xl:grid-cols-2">
+      <div className="grid gap-4.5 xl:grid-cols-2">
         <ReservationCard
           anomaly={anomaly}
           reservation={reservation}
           timeDifference={investigation.timeDifference}
           graceMinutes={graceMinutes}
         />
-        <AiExplanationCard explanation={anomaly.explanation} recommendations={recommendations} />
+        <AiExplanationCard
+          explanation={anomaly.explanation}
+          recommendations={recommendations}
+          aiWritten={anomaly.aiExplained ?? true}
+        />
       </div>
 
       <AccessTimeline investigation={investigation} />

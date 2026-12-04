@@ -42,23 +42,23 @@ export function ReservationsView({
   }
 
   return (
-    <div className="space-y-[18px]">
-      <Panel className="px-4 pt-[18px] pb-[14px]">
+    <div className="space-y-4.5">
+      <Panel className="px-4 pt-4.5 pb-3.5">
         <div className="flex flex-wrap items-end gap-3">
-          <FilterField id="rs-search" label="Search reservations" className="min-w-[220px] flex-1">
+          <FilterField id="rs-search" label="Search reservations" className="min-w-55 flex-1">
             <input
               id="rs-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Reservation no., guest or room"
-              className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-[38px] w-full rounded-lg border bg-white px-3 text-[13.5px] outline-none focus-visible:ring-[3px]"
+              className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-9.5 w-full rounded-lg border bg-white px-3 text-[13.5px] outline-none focus-visible:ring-[3px]"
             />
           </FilterField>
           <FilterSelect
             id="rs-status"
             label="Status"
-            className="w-[122px]"
+            className="w-30.5"
             value={status}
             onValueChange={(v) => setStatus(v as "all" | ReservationStatus)}
             options={[
@@ -69,9 +69,9 @@ export function ReservationsView({
         </div>
       </Panel>
 
-      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_356px]">
+      <div className="grid items-start gap-4.5 xl:grid-cols-[minmax(0,1fr)_356px]">
         <ReservationTable rows={rows} selectedId={selectedId} onSelect={select} />
-        <div ref={detailRef} className="scroll-mt-24 xl:sticky xl:top-[100px]">
+        <div ref={detailRef} className="scroll-mt-24 xl:sticky xl:top-25">
           {selected ? (
             <ReservationDetailPanel reservation={selected} detail={details[selected.id]} />
           ) : (

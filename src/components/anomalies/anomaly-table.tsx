@@ -18,7 +18,7 @@ import type { Anomaly, ReviewStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const th =
-  "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[42px] px-3 text-[12.5px] font-semibold";
+  "text-ink-soft bg-surface-muted sticky top-0 z-10 h-10.5 px-3 text-[12.5px] font-semibold";
 
 const columns = [
   "Risk",
@@ -48,7 +48,7 @@ export function AnomalyTable({
   canReview: boolean;
 }) {
   return (
-    <div className="scrollbar-thin max-h-[650px] overflow-auto">
+    <div className="scrollbar-thin max-h-162.5 overflow-auto">
       <table className="w-full text-[13.5px]">
         <TableHeader className="[&_tr]:border-hairline">
           <TableRow className="hover:bg-transparent">
@@ -105,16 +105,16 @@ export function AnomalyTable({
                       {a.room}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-ink max-w-[80px] px-3 whitespace-normal">
+                  <TableCell className="text-ink max-w-20 px-3 whitespace-normal">
                     {a.guest ?? "—"}
                   </TableCell>
-                  <TableCell className="text-ink max-w-[96px] px-3 whitespace-normal">
+                  <TableCell className="text-ink max-w-24 px-3 whitespace-normal">
                     {a.category}
                   </TableCell>
                   <TableCell className="px-3">
                     <CardTypeBadge type={a.cardType} />
                   </TableCell>
-                  <TableCell className="text-ink max-w-[130px] px-3 whitespace-normal">
+                  <TableCell className="text-ink max-w-32.5 px-3 whitespace-normal">
                     {a.holder}
                   </TableCell>
                   <TableCell className="text-ink px-3">{a.accessAt}</TableCell>
@@ -129,7 +129,7 @@ export function AnomalyTable({
                       <Button
                         asChild
                         variant="outline"
-                        className="border-input text-teal hover:text-teal h-[34px] rounded-lg px-2.5 text-[13px] font-semibold shadow-none"
+                        className="border-input text-teal hover:text-teal h-8.5 rounded-lg px-2.5 text-[13px] font-semibold shadow-none"
                       >
                         <Link href={`/anomalies/${a.id}`}>Details</Link>
                       </Button>
@@ -162,7 +162,7 @@ function RowMenu({
         <Button
           variant="outline"
           aria-label={`More actions for ${anomaly.id}`}
-          className="border-input text-ink size-[34px] rounded-lg p-0 shadow-none"
+          className="border-input text-ink size-8.5 rounded-lg p-0 shadow-none"
         >
           <MoreHorizontal className="size-4" />
         </Button>

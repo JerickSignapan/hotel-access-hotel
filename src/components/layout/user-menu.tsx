@@ -1,7 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { ChevronUp, Loader2, LogOut } from "lucide-react";
+import Link from "next/link";
+import { ChevronUp, KeyRound, Loader2, LogOut } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -45,12 +46,18 @@ export function UserMenu({ user, collapsed }: { user: SessionUser; collapsed: bo
           />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-[220px]">
+      <DropdownMenuContent side="top" align="start" className="w-55">
         <DropdownMenuLabel className="font-normal">
           <span className="text-ink block truncate text-[13px] font-semibold">{user.name}</span>
           <span className="text-subtle block truncate text-[12px]">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <KeyRound />
+            Account &amp; password
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem
           disabled={pending}
           onSelect={(e) => {

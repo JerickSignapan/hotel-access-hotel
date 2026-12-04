@@ -8,8 +8,11 @@ import {
   Settings,
   TriangleAlert,
   Upload,
+  Users,
   type LucideIcon,
 } from "lucide-react";
+
+import type { Permission } from "@/lib/auth/roles";
 
 /** Live counts shown as sidebar badges (from the database). */
 export interface NavBadges {
@@ -21,6 +24,8 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   badge?: keyof NavBadges;
+  /** Hidden from users without this permission. */
+  permission?: Permission;
 }
 
 export const navItems: NavItem[] = [
@@ -33,6 +38,7 @@ export const navItems: NavItem[] = [
   { label: "Audit History", href: "/audit-history", icon: History },
   { label: "Reports & Downloads", href: "/reports", icon: Download },
   { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Users", href: "/users", icon: Users, permission: "users:manage" },
 ];
 
 export function isNavItemActive(item: NavItem, pathname: string) {

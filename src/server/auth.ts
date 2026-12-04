@@ -20,6 +20,7 @@ export function toSessionUser(u: UserDoc): SessionUser {
     email: u.email,
     role: u.role,
     initials: initialsOf(u.name),
+    mustChangePassword: u.mustChangePassword === true,
   };
 }
 
@@ -76,6 +77,13 @@ export async function requirePermission(permission: Permission) {
   const user = await requireUser();
   if (!can(user.role, permission)) throw new Error("You don't have permission to do that.");
   return user;
+}
+
+/** Sign the user out everywhere, except (optionally) the current browser. */
+export async function revokeSessions(userId: ObjectId, keepCurrent: boolean) {
+  const { sessions } = await collections();
+  const token = keepCurrent ? (await cookies()).get(SESSION_COOKIE)?.value : undefined;
+  await sessions.deleteMany(token ? { userId, tokenHash: { $ne: hashToken(token) } } : { userId });
 }
 
 export async function destroySession() {

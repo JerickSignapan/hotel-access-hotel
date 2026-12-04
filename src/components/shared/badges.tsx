@@ -33,9 +33,9 @@ export function RiskBadge({
   const s = riskStyles[risk];
   return (
     <Badge
-      className={cn("h-[26px] gap-1.5 px-2.5 text-[13px] font-semibold", s.pill, className)}
+      className={cn("h-6.5 gap-1.5 px-2.5 text-[13px] font-semibold", s.pill, className)}
     >
-      <span className={cn("size-[7px] rounded-full", s.dot)} aria-hidden />
+      <span className={cn("size-1.75 rounded-full", s.dot)} aria-hidden />
       {s.label}
       {suffix ? ` ${suffix}` : null}
     </Badge>

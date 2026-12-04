@@ -1,9 +1,10 @@
+import { matchDate } from "@/lib/date-filter";
 import { formatLongDateTime } from "@/lib/format";
 import type { AccessLogEntry, CardType, HolderKind } from "@/lib/types";
 
 export interface AccessLogFilters {
   search: string;
-  /** "all" or a day of month in the audit window ("1" | "2" | "3"). */
+  /** "all", a month "YYYY-MM" or a day "YYYY-MM-DD". */
   day: string;
   floor: string;
   cardType: "all" | CardType;
@@ -34,7 +35,7 @@ export function filterAccessLogs(logs: AccessLogEntry[], f: AccessLogFilters) {
     if (q && ![log.room, log.holder, log.issuer].some((v) => v.toLowerCase().includes(q))) {
       return false;
     }
-    if (f.day !== "all" && Number(log.openTime.slice(8, 10)) !== Number(f.day)) return false;
+    if (!matchDate(log.openTime, f.day)) return false;
     if (f.floor !== "all" && log.floor !== Number(f.floor)) return false;
     if (f.cardType !== "all" && log.cardType !== f.cardType) return false;
     if (f.holderKind !== "all" && log.holderKind !== f.holderKind) return false;

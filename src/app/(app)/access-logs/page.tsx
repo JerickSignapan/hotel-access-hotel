@@ -12,7 +12,7 @@ export default async function AccessLogsPage() {
       <AppHeader title="Access Logs" breadcrumbs={[{ label: "Access Logs" }]} />
       <PageBody>
         {current ? (
-          <AccessLogsView logs={logs} fullReportRows={current.run.result?.records ?? logs.length} />
+          <AccessLogsView logs={logs} period={current.period} />
         ) : (
           <NoAuditYet />
         )}

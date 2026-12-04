@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PanelLeft, X } from "lucide-react";
 
-import type { SessionUser } from "@/lib/auth/roles";
+import { can, type SessionUser } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
 import { isNavItemActive, navItems, type NavBadges } from "./nav-config";
@@ -28,14 +28,14 @@ export function Sidebar({ user, badges }: { user: SessionUser; badges: NavBadges
 
       <aside
         className={cn(
-          "bg-nav text-nav-text fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col transition-[transform,width] duration-200",
+          "bg-nav text-nav-text fixed inset-y-0 left-0 z-50 flex w-62 flex-col transition-[transform,width] duration-200",
           "lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
-          collapsed && "lg:w-[76px]"
+          collapsed && "lg:w-19"
         )}
       >
         {/* Brand */}
-        <div className="border-nav-border mx-3.5 flex h-[78px] items-center gap-3 border-b px-1.5">
+        <div className="border-nav-border mx-3.5 flex h-19.5 items-center gap-3 border-b px-1.5">
           <BrandMark />
           <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
             <p className="truncate text-[14px] leading-tight font-bold tracking-[0.02em] text-white">
@@ -55,7 +55,7 @@ export function Sidebar({ user, badges }: { user: SessionUser; badges: NavBadges
           </button>
         </div>
 
-        <SidebarNav badges={badges} onNavigate={() => setMobileOpen(false)} />
+        <SidebarNav badges={badges} role={user.role} onNavigate={() => setMobileOpen(false)} />
 
         {/* Footer */}
         <div className="border-nav-border mx-3.5 border-t pt-2.5 pb-3.5">
@@ -67,7 +67,7 @@ export function Sidebar({ user, badges }: { user: SessionUser; badges: NavBadges
               collapsed && "justify-center px-0"
             )}
           >
-            <PanelLeft className="size-[18px] shrink-0" strokeWidth={1.75} />
+            <PanelLeft className="size-4.5 shrink-0" strokeWidth={1.75} />
             <span className={cn(collapsed && "lg:hidden")}>
               {collapsed ? "Expand sidebar" : "Collapse sidebar"}
             </span>
@@ -80,14 +80,22 @@ export function Sidebar({ user, badges }: { user: SessionUser; badges: NavBadges
   );
 }
 
-function SidebarNav({ badges, onNavigate }: { badges: NavBadges; onNavigate: () => void }) {
+function SidebarNav({
+  badges,
+  role,
+  onNavigate,
+}: {
+  badges: NavBadges;
+  role: SessionUser["role"];
+  onNavigate: () => void;
+}) {
   const pathname = usePathname();
   const { collapsed } = useSidebar();
 
   return (
-    <nav className="scrollbar-thin flex-1 overflow-y-auto px-3.5 py-[17px]">
+    <nav className="scrollbar-thin flex-1 overflow-y-auto px-3.5 py-4.25">
       <ul className="space-y-1.5">
-        {navItems.map((item) => {
+        {navItems.filter((item) => !item.permission || can(role, item.permission)).map((item) => {
           const active = isNavItemActive(item, pathname);
           const Icon = item.icon;
           return (
@@ -98,7 +106,7 @@ function SidebarNav({ badges, onNavigate }: { badges: NavBadges; onNavigate: () 
                 title={collapsed ? item.label : undefined}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex h-[42px] items-center gap-3 rounded-lg px-3 text-[15px] font-semibold transition-colors",
+                  "relative flex h-10.5 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold transition-colors",
                   active
                     ? "bg-nav-active text-white"
                     : "text-nav-text hover:bg-white/5 hover:text-white",
@@ -106,7 +114,7 @@ function SidebarNav({ badges, onNavigate }: { badges: NavBadges; onNavigate: () 
                 )}
               >
                 <Icon
-                  className={cn("size-[18px] shrink-0", active && "text-[#3fc1b1]")}
+                  className={cn("size-4.5 shrink-0", active && "text-[#3fc1b1]")}
                   strokeWidth={1.75}
                 />
                 <span className={cn("flex-1 truncate", collapsed && "lg:hidden")}>
@@ -115,9 +123,9 @@ function SidebarNav({ badges, onNavigate }: { badges: NavBadges; onNavigate: () 
                 {item.badge && badges[item.badge] > 0 ? (
                   <span
                     className={cn(
-                      "bg-risk-high flex size-[22px] items-center justify-center rounded-full text-[11px] font-bold text-white",
+                      "bg-risk-high flex size-5.5 items-center justify-center rounded-full text-[11px] font-bold text-white",
                       collapsed &&
-                        "lg:absolute lg:top-0.5 lg:right-1.5 lg:size-[18px] lg:text-[10px]"
+                        "lg:absolute lg:top-0.5 lg:right-1.5 lg:size-4.5 lg:text-[10px]"
                     )}
                   >
                     {badges[item.badge]}

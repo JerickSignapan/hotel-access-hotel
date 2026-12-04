@@ -76,15 +76,16 @@ export function UploadWorkspace({
     setError(null);
     startSubmit(async () => {
       const res = await submitAudit();
-      if (res.ok) router.push("/audit-history");
+      // Completed → show the findings; failed analysis → history shows the reason.
+      if (res.ok) router.push(res.data.completed ? "/upload/results" : "/audit-history");
       else setError(res.error);
     });
   }
 
   return (
-    <div className="space-y-[18px]">
+    <div className="space-y-4.5">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-ink-soft max-w-[690px] text-[14.5px] leading-[1.5]">
+        <p className="text-ink-soft max-w-172.5 text-[14.5px] leading-normal">
           Upload the doorlock access report and the guest reservation report. They can be uploaded
           separately; analysis starts once both are validated.
         </p>
@@ -99,7 +100,7 @@ export function UploadWorkspace({
         </p>
       )}
 
-      <div className="grid items-start gap-[18px] xl:grid-cols-2">
+      <div className="grid items-start gap-4.5 xl:grid-cols-2">
         {KINDS.map((kind) => (
           <ReportUploadCard
             key={kind}
@@ -116,7 +117,7 @@ export function UploadWorkspace({
       <Panel className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-ink text-[17px] font-bold">Run the AI audit</h2>
-          <p className="text-ink-soft mt-1 max-w-[640px] text-[13.5px] leading-[1.45]">
+          <p className="text-ink-soft mt-1 max-w-160 text-[13.5px] leading-[1.45]">
             {!canUpload
               ? "Only investigators and administrators can upload reports and run audits."
               : allReady
@@ -129,7 +130,7 @@ export function UploadWorkspace({
           <Button
             onClick={analyze}
             disabled={!allReady || busy || submitting}
-            className="bg-teal hover:bg-teal-hover h-12 shrink-0 gap-2.5 rounded-lg px-6 text-[15.5px] font-semibold [&_svg:not([class*='size-'])]:size-[18px]"
+            className="bg-teal hover:bg-teal-hover h-12 shrink-0 gap-2.5 rounded-lg px-6 text-[15.5px] font-semibold [&_svg:not([class*='size-'])]:size-4.5"
           >
             {submitting ? <Loader2 className="animate-spin" /> : <Sparkles />}
             {submitting ? "Submitting…" : "Analyze reports"}

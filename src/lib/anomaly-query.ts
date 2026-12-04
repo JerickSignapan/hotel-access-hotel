@@ -1,3 +1,4 @@
+import { matchDate } from "@/lib/date-filter";
 import type { Anomaly, AnomalyCategory, CardType, ReviewStatus, RiskLevel } from "@/lib/types";
 
 export const anomalyCategories: AnomalyCategory[] = [
@@ -38,18 +39,13 @@ export const defaultAnomalyFilters: AnomalyFilters = {
   status: "all",
 };
 
-/** Day of month from "Dec 3 · 11:35 AM". */
-export function anomalyDay(a: Anomaly) {
-  return Number(/\b(\d{1,2})\b/.exec(a.accessAt)?.[1] ?? 0);
-}
-
 export function filterAnomalies(list: Anomaly[], f: AnomalyFilters) {
   const q = f.search.trim().toLowerCase();
   return list.filter((a) => {
     if (q && ![a.id, a.room, a.guest ?? "", a.holder].some((v) => v.toLowerCase().includes(q))) {
       return false;
     }
-    if (f.day !== "all" && anomalyDay(a) !== Number(f.day)) return false;
+    if (!matchDate(a.accessAtIso, f.day)) return false;
     if (f.floor !== "all" && a.floor !== Number(f.floor)) return false;
     if (f.category !== "all" && a.category !== f.category) return false;
     if (f.risk !== "all" && a.risk !== f.risk) return false;

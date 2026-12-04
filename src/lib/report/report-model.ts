@@ -1,4 +1,5 @@
 import { reviewStatusLabels } from "@/lib/anomaly-query";
+import { dateValueLabel, matchDate } from "@/lib/date-filter";
 import type { AnalysisStat } from "@/lib/mock-data/analysis";
 import type { RoomSummary } from "@/lib/rooms";
 import type {
@@ -17,7 +18,8 @@ export type ExportScope =
   | { kind: "all" }
   | { kind: "high" }
   | { kind: "room"; room: string }
-  | { kind: "date"; day: number }
+  /** date: "YYYY-MM-DD" or a month "YYYY-MM". */
+  | { kind: "date"; date: string }
   | {
       kind: "filtered";
       risk: "all" | RiskLevel;
@@ -34,7 +36,7 @@ export function scopeLabel(scope: ExportScope) {
     case "room":
       return `Room ${scope.room}`;
     case "date":
-      return `Dec ${scope.day}, 2026`;
+      return dateValueLabel(scope.date);
     case "filtered": {
       const parts = [
         scope.risk !== "all" && `${scope.risk[0].toUpperCase()}${scope.risk.slice(1)} risk`,
@@ -56,7 +58,7 @@ export function scopeSlug(scope: ExportScope) {
     case "room":
       return `room-${scope.room}`;
     case "date":
-      return `dec-${scope.day}`;
+      return scope.date;
     case "filtered":
       return "filtered";
   }
@@ -92,8 +94,6 @@ export interface ReportModel extends Omit<ReportSource, "anomalies" | "logs" | "
   notes: InvestigationNote[];
 }
 
-const day = (at: string) => Number(at.slice(8, 10));
-const anomalyDay = (a: Anomaly) => Number(/\b(\d{1,2})\b/.exec(a.accessAt)?.[1] ?? 0);
 
 export function buildReportModel(
   src: ReportSource,
@@ -109,7 +109,7 @@ export function buildReportModel(
       case "room":
         return a.room === scope.room;
       case "date":
-        return anomalyDay(a) === scope.day;
+        return matchDate(a.accessAtIso, scope.date);
       case "filtered":
         return (
           (scope.risk === "all" || a.risk === scope.risk) &&
@@ -127,7 +127,7 @@ export function buildReportModel(
       case "room":
         return l.room === scope.room;
       case "date":
-        return day(l.openTime) === scope.day;
+        return matchDate(l.openTime, scope.date);
       default:
         return scopedRooms.has(l.room);
     }

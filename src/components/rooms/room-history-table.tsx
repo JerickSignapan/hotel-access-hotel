@@ -7,14 +7,14 @@ import { formatShortDateTime } from "@/lib/format";
 import type { AccessLogEntry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[38px] px-3 text-[12.5px] font-semibold";
+const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-9.5 px-3 text-[12.5px] font-semibold";
 
 export function RoomHistoryTable({ events }: { events: AccessLogEntry[] }) {
   return (
     <Panel className="overflow-hidden">
       <h2 className="text-ink px-5 pt-5 pb-4 text-[16px] font-bold">Door access history</h2>
-      <div className="border-hairline scrollbar-thin max-h-[560px] overflow-auto border-t">
-        <table className="w-full min-w-[640px] text-[13.5px]">
+      <div className="border-hairline scrollbar-thin max-h-140 overflow-auto border-t">
+        <table className="w-full min-w-160 text-[13.5px]">
           <TableHeader className="[&_tr]:border-hairline">
             <TableRow className="hover:bg-transparent">
               <TableHead className={th}>Open time</TableHead>
@@ -28,7 +28,7 @@ export function RoomHistoryTable({ events }: { events: AccessLogEntry[] }) {
             {events.length === 0 ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={5} className="text-subtle py-10 text-center">
-                  No door events for this room in the sample.
+                  No door events for this room in the doorlock report.
                 </TableCell>
               </TableRow>
             ) : (
@@ -40,7 +40,7 @@ export function RoomHistoryTable({ events }: { events: AccessLogEntry[] }) {
                     e.audit === "flagged" ? "bg-[#fff7f7] hover:bg-[#fff0f0]" : "hover:bg-slate-50/70"
                   )}
                 >
-                  <TableCell className="text-ink h-[41px] px-3">{formatShortDateTime(e.openTime)}</TableCell>
+                  <TableCell className="text-ink h-10.25 px-3">{formatShortDateTime(e.openTime)}</TableCell>
                   <TableCell className="text-ink px-3">{e.holder}</TableCell>
                   <TableCell className="px-3">
                     <CardTypeBadge type={e.cardType} />

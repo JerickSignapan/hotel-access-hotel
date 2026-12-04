@@ -7,6 +7,7 @@ import {
   reviewStatusLabels,
   type AnomalyFilters,
 } from "@/lib/anomaly-query";
+import type { DateOption } from "@/lib/date-filter";
 
 type Update = <K extends keyof AnomalyFilters>(key: K, value: AnomalyFilters[K]) => void;
 
@@ -15,52 +16,51 @@ const half = "w-[calc(50%-6px)]";
 export function AnomalyFiltersBar({
   filters,
   onChange,
+  dateOptions,
+  floors,
 }: {
   filters: AnomalyFilters;
   onChange: Update;
+  dateOptions: DateOption[];
+  floors: number[];
 }) {
   return (
-    <Panel className="px-4 pt-[18px] pb-[14px]">
+    <Panel className="px-4 pt-4.5 pb-3.5">
       <div className="flex flex-wrap items-end gap-3">
-        <FilterField id="an-search" label="Search" className="w-full sm:w-[342px]">
+        <FilterField id="an-search" label="Search" className="w-full sm:w-85.5">
           <input
             id="an-search"
             type="search"
             value={filters.search}
             onChange={(e) => onChange("search", e.target.value)}
             placeholder="Anomaly ID, room, guest or holder"
-            className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-[38px] w-full rounded-lg border bg-white px-3 text-[13.5px] outline-none focus-visible:ring-[3px]"
+            className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-9.5 w-full rounded-lg border bg-white px-3 text-[13.5px] outline-none focus-visible:ring-[3px]"
           />
         </FilterField>
 
         <FilterSelect
           id="an-date"
           label="Date range"
-          className={`${half} sm:w-[168px]`}
+          className={`${half} sm:w-50`}
           value={filters.day}
           onValueChange={(v) => onChange("day", v)}
-          options={[
-            { value: "all", label: "Dec 1 – Dec 3, 2026" },
-            { value: "1", label: "Dec 1, 2026" },
-            { value: "2", label: "Dec 2, 2026" },
-            { value: "3", label: "Dec 3, 2026" },
-          ]}
+          options={dateOptions}
         />
         <FilterSelect
           id="an-floor"
           label="Floor"
-          className={`${half} sm:w-[85px]`}
+          className={`${half} sm:w-21.25`}
           value={filters.floor}
           onValueChange={(v) => onChange("floor", v)}
           options={[
             { value: "all", label: "All" },
-            ...[2, 3, 4, 5].map((f) => ({ value: String(f), label: String(f) })),
+            ...floors.map((f) => ({ value: String(f), label: String(f) })),
           ]}
         />
         <FilterSelect
           id="an-type"
           label="Anomaly type"
-          className="w-full sm:w-[227px]"
+          className="w-full sm:w-56.75"
           value={filters.category}
           onValueChange={(v) => onChange("category", v as AnomalyFilters["category"])}
           options={[
@@ -71,7 +71,7 @@ export function AnomalyFiltersBar({
         <FilterSelect
           id="an-risk"
           label="Risk"
-          className={`${half} sm:w-[91px]`}
+          className={`${half} sm:w-22.75`}
           value={filters.risk}
           onValueChange={(v) => onChange("risk", v as AnomalyFilters["risk"])}
           options={[
@@ -84,7 +84,7 @@ export function AnomalyFiltersBar({
         <FilterSelect
           id="an-card"
           label="Card type"
-          className={`${half} sm:w-[124px]`}
+          className={`${half} sm:w-31`}
           value={filters.cardType}
           onValueChange={(v) => onChange("cardType", v as AnomalyFilters["cardType"])}
           options={[
@@ -95,7 +95,7 @@ export function AnomalyFiltersBar({
         <FilterSelect
           id="an-status"
           label="Review status"
-          className={`${half} sm:w-[128px]`}
+          className={`${half} sm:w-32`}
           value={filters.status}
           onValueChange={(v) => onChange("status", v as AnomalyFilters["status"])}
           options={[

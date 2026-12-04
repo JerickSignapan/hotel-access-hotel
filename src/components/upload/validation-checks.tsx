@@ -25,7 +25,7 @@ function StatusDot({ level }: { level: ValidationCheck["level"] }) {
     <span
       aria-label={label}
       className={cn(
-        "mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full",
+        "mt-px flex size-4.5 shrink-0 items-center justify-center rounded-full",
         level === "ok" && "bg-ok-soft text-[#16a34a]",
         level === "warn" && "bg-risk-medium-soft text-risk-medium-text",
         level === "error" && "bg-risk-high-soft text-risk-high"

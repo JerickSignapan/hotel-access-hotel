@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const base =
-  "border-input text-ink flex h-[34px] min-w-[34px] items-center justify-center rounded-lg border bg-white px-3 text-[13.5px] font-medium transition-colors hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50";
+  "border-input text-ink flex h-8.5 min-w-8.5 items-center justify-center rounded-lg border bg-white px-3 text-[13.5px] font-medium transition-colors hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50";
 
 /** Previous · numbered window · Next, as in the table footers of the design. */
 export function Pagination({

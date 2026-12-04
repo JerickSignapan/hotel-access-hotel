@@ -20,6 +20,7 @@ import {
   filterAnomalies,
   type AnomalyFilters,
 } from "@/lib/anomaly-query";
+import { dateOptions, floorsOf } from "@/lib/date-filter";
 import { downloadCsv } from "@/lib/download";
 import type { Anomaly, Investigator, ReviewStatus } from "@/lib/types";
 import { assignInvestigator, setAnomalyStatus, type ActionResult } from "@/server/actions";
@@ -56,6 +57,11 @@ export function AnomalyReportsView({
   }, [notice]);
 
   const filtered = useMemo(() => filterAnomalies(items, filters), [items, filters]);
+  const dates = useMemo(
+    () => dateOptions(initialAnomalies.map((a) => a.accessAtIso).filter((t): t is string => Boolean(t))),
+    [initialAnomalies]
+  );
+  const floors = useMemo(() => floorsOf(initialAnomalies), [initialAnomalies]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const start = (current - 1) * PAGE_SIZE;
@@ -120,8 +126,8 @@ export function AnomalyReportsView({
   }
 
   return (
-    <div className="space-y-[18px]">
-      <AnomalyFiltersBar filters={filters} onChange={updateFilter} />
+    <div className="space-y-4.5">
+      <AnomalyFiltersBar filters={filters} onChange={updateFilter} dateOptions={dates} floors={floors} />
 
       <Panel className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">

@@ -30,7 +30,7 @@ export function FindingHeader({
         <Button
           variant="outline"
           onClick={onExport}
-          className="border-input text-ink h-[38px] rounded-lg px-3.5 text-[13.5px] font-semibold shadow-none"
+          className="border-input text-ink h-9.5 rounded-lg px-3.5 text-[13.5px] font-semibold shadow-none"
         >
           Export finding
         </Button>

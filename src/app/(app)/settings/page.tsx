@@ -21,7 +21,7 @@ export default async function SettingsPage() {
             lastSaved={await latestTrail("settings", "hotel")}
           />
         ) : (
-          <Panel className="flex max-w-[560px] items-start gap-3 p-5">
+          <Panel className="flex max-w-140 items-start gap-3 p-5">
             <ShieldAlert className="text-risk-medium-text mt-0.5 size-5 shrink-0" />
             <div>
               <h2 className="text-ink text-[16px] font-bold">Administrators only</h2>

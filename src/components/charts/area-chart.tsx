@@ -45,7 +45,7 @@ export function AreaChart({
   }
 
   return (
-    <div className={cn("flex h-[200px] flex-col", className)}>
+    <div className={cn("flex h-50 flex-col", className)}>
       <div className="flex min-h-0 flex-1">
         {/* Y axis */}
         <div className="text-subtle relative w-8 shrink-0 text-[11px]">

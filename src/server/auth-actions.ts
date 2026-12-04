@@ -65,7 +65,8 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     { $set: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } }
   );
   await createSession(user);
-  redirect(safeNext(form.get("next")));
+  // A temporary password from an administrator must be replaced first.
+  redirect(user.mustChangePassword ? "/account" : safeNext(form.get("next")));
 }
 
 export async function logoutAction() {

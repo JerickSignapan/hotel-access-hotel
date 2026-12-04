@@ -12,7 +12,7 @@ import { reservationStatusText, type RoomSummary } from "@/lib/rooms";
 import { cn } from "@/lib/utils";
 import { RoomAlertPill } from "./room-header";
 
-const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[38px] px-3 text-[12.5px] font-semibold";
+const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-9.5 px-3 text-[12.5px] font-semibold";
 
 /**
  * Room Monitoring index. Not in the design references — built from the
@@ -45,23 +45,23 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
   const alertCount = rooms.filter((r) => r.hasAlert).length;
 
   return (
-    <div className="space-y-[18px]">
-      <Panel className="px-4 pt-[18px] pb-[14px]">
+    <div className="space-y-4.5">
+      <Panel className="px-4 pt-4.5 pb-3.5">
         <div className="flex flex-wrap items-end gap-3">
-          <FilterField id="rm-search" label="Search" className="w-full sm:w-[280px]">
+          <FilterField id="rm-search" label="Search" className="w-full sm:w-70">
             <input
               id="rm-search"
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Room number or guest"
-              className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-[38px] w-full rounded-lg border bg-white px-3 text-[13.5px] outline-none focus-visible:ring-[3px]"
+              className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 h-9.5 w-full rounded-lg border bg-white px-3 text-[13.5px] outline-none focus-visible:ring-[3px]"
             />
           </FilterField>
           <FilterSelect
             id="rm-floor"
             label="Floor"
-            className="w-[110px]"
+            className="w-27.5"
             value={floor}
             onValueChange={setFloor}
             options={[
@@ -71,7 +71,7 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
           />
           <label
             htmlFor="rm-alerts"
-            className="text-ink-soft flex h-[38px] cursor-pointer items-center gap-2 text-[13.5px]"
+            className="text-ink-soft flex h-9.5 cursor-pointer items-center gap-2 text-[13.5px]"
           >
             <Checkbox
               id="rm-alerts"
@@ -85,8 +85,8 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
       </Panel>
 
       <Panel className="overflow-hidden">
-        <div className="scrollbar-thin max-h-[680px] overflow-auto">
-          <table className="w-full min-w-[900px] text-[13.5px]">
+        <div className="scrollbar-thin max-h-170 overflow-auto">
+          <table className="w-full min-w-225 text-[13.5px]">
             <TableHeader className="[&_tr]:border-hairline">
               <TableRow className="hover:bg-transparent">
                 {["Room", "Floor", "Current guest", "Latest reservation", "Door events", "Flagged", "Anomalies", "Status", "Action"].map((c) => (
@@ -139,7 +139,7 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
                         <Button
                           asChild
                           variant="outline"
-                          className="border-input text-teal hover:text-teal h-[34px] rounded-lg px-3 text-[13px] font-semibold shadow-none"
+                          className="border-input text-teal hover:text-teal h-8.5 rounded-lg px-3 text-[13px] font-semibold shadow-none"
                         >
                           <Link href={`/rooms/${r.room}`}>View activity</Link>
                         </Button>
@@ -152,7 +152,7 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
           </table>
         </div>
         <p className="text-ink-soft border-hairline border-t px-4 py-4 text-[13px]">
-          Showing {visible.length} of {rooms.length} rooms with activity in this sample
+          Showing {visible.length} of {rooms.length} rooms in this audit
         </p>
       </Panel>
     </div>

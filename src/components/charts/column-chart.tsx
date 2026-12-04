@@ -28,8 +28,8 @@ export function ColumnChart({
   const last = data.length - 1;
 
   return (
-    <div className={cn("flex h-[200px] flex-col", className)}>
-      <div className="flex min-h-0 flex-1 items-end gap-[3px] sm:gap-[5px]">
+    <div className={cn("flex h-50 flex-col", className)}>
+      <div className="flex min-h-0 flex-1 items-end gap-0.75 sm:gap-1.25">
         {data.map((v, i) => (
           <div
             key={i}

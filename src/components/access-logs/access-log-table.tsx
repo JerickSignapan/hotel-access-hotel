@@ -11,7 +11,7 @@ import { formatShortDateTime } from "@/lib/format";
 import type { AccessLogEntry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[38px] px-3 text-[12.5px] font-semibold first:pl-3";
+const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-9.5 px-3 text-[12.5px] font-semibold first:pl-3";
 
 export function AccessLogTable({
   rows,
@@ -23,7 +23,7 @@ export function AccessLogTable({
   onSort: (key: SortKey) => void;
 }) {
   return (
-    <div className="scrollbar-thin max-h-[560px] overflow-auto">
+    <div className="scrollbar-thin max-h-140 overflow-auto">
       <table className="w-full caption-bottom text-[13.5px]">
         <TableHeader className="[&_tr]:border-hairline">
           <TableRow className="hover:bg-transparent">

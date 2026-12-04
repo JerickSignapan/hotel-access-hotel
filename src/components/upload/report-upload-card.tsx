@@ -99,7 +99,7 @@ export function ReportUploadCard({
               variant="outline"
               onClick={() => setShowPreview((v) => !v)}
               aria-expanded={showPreview}
-              className="border-input text-ink h-[38px] rounded-lg px-3.5 text-[13.5px] font-semibold shadow-none"
+              className="border-input text-ink h-9.5 rounded-lg px-3.5 text-[13.5px] font-semibold shadow-none"
             >
               {showPreview ? <EyeOff /> : <Eye />}
               {showPreview ? "Hide preview" : "Preview data"}
@@ -131,7 +131,7 @@ function StatusPill({ state }: { state: UploadState }) {
   return (
     <span
       className={cn(
-        "flex h-[26px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold",
+        "flex h-6.5 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold",
         map.className
       )}
     >
@@ -161,7 +161,7 @@ function FileRow({
   return (
     <div className="border-hairline rounded-lg border px-3.5 pt-3 pb-3.5">
       <div className="flex items-center gap-3">
-        <span className="flex size-[34px] shrink-0 items-center justify-center rounded-md bg-[#e6f5ec] text-[9.5px] font-bold tracking-wide text-[#15803d]">
+        <span className="flex size-8.5 shrink-0 items-center justify-center rounded-md bg-[#e6f5ec] text-[9.5px] font-bold tracking-wide text-[#15803d]">
           {fileExtension(name)}
         </span>
         <div className="min-w-0 flex-1">
@@ -176,13 +176,13 @@ function FileRow({
             type="button"
             onClick={onRemove}
             aria-label={`Remove ${name}`}
-            className="border-input text-ink flex size-[34px] shrink-0 items-center justify-center rounded-md border bg-white hover:bg-slate-50"
+            className="border-input text-ink flex size-8.5 shrink-0 items-center justify-center rounded-md border bg-white hover:bg-slate-50"
           >
             <X className="size-4" />
           </button>
         )}
       </div>
-      <div className="mt-3 h-[5px] overflow-hidden rounded-full bg-[#e6ebf1]">
+      <div className="mt-3 h-1.25 overflow-hidden rounded-full bg-[#e6ebf1]">
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-700 ease-out",

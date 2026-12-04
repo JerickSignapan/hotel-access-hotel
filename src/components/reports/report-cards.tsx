@@ -94,7 +94,7 @@ export function ExcelReportCard({
             <li key={s.key}>
               <label
                 htmlFor={`sheet-${s.key}`}
-                className="text-ink flex h-[30px] cursor-pointer items-center gap-3 text-[13.5px]"
+                className="text-ink flex h-7.5 cursor-pointer items-center gap-3 text-[13.5px]"
               >
                 <Checkbox
                   id={`sheet-${s.key}`}
@@ -135,7 +135,7 @@ export function PdfReportCard({
         title="PDF audit report"
         subtitle="Print-ready report for management and security"
       />
-      <ul className="mt-4 grid gap-x-6 gap-y-[7px] sm:grid-cols-2">
+      <ul className="mt-4 grid gap-x-6 gap-y-1.75 sm:grid-cols-2">
         {pdfSections.map((s) => (
           <li key={s} className="text-ink-soft flex items-center gap-2.5 text-[13.5px]">
             <Check className="text-teal size-4 shrink-0" strokeWidth={2.25} />

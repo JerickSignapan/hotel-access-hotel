@@ -46,6 +46,8 @@ export interface SessionUser {
   email: string;
   role: Role;
   initials: string;
+  /** True while the user still has a temporary password. */
+  mustChangePassword?: boolean;
 }
 
 export function initialsOf(name: string) {

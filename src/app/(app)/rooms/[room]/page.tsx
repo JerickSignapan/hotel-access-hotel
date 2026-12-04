@@ -28,9 +28,9 @@ export default async function RoomActivityPage({
         breadcrumbs={[{ label: "Room Monitoring", href: "/rooms" }, { label: `Room ${room}` }]}
       />
       <PageBody>
-        <div className="space-y-[18px]">
+        <div className="space-y-4.5">
           <RoomHeader summary={summary} />
-          <div className="grid gap-[18px] lg:grid-cols-3">
+          <div className="grid gap-4.5 lg:grid-cols-3">
             <RoomReservationsCard summary={summary} />
             <AccessFrequencyCard summary={summary} />
             <HoldersCard summary={summary} />

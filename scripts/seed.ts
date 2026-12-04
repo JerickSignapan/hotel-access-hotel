@@ -3,7 +3,8 @@
  *   npm run db:seed                              → create admin if missing
  *   npm run db:seed -- --reset-admin-password    → also reset its password
  *   npm run db:seed -- --sample-data             → load the sample audit if empty
- *   npm run db:seed -- --reset-sample-data       → wipe and reload the sample audit
+ *   npm run db:seed -- --reset-sample-data       → remove and reload the sample audit
+ *   npm run db:seed -- --remove-sample-data      → remove the sample audit (real uploads are kept)
  */
 import { ObjectId } from "mongodb";
 
@@ -26,7 +27,13 @@ async function main() {
   const users = db.collection<UserDoc>("users");
   const existing = await users.findOne({ email });
 
-  if (!existing) {
+  const otherAdmin = existing ? null : await users.findOne({ role: "admin", active: true });
+  if (!existing && otherAdmin) {
+    console.log(
+      `No user with SEED_ADMIN_EMAIL; an administrator already exists (${otherAdmin.email}) — no new admin created. ` +
+        "Update SEED_ADMIN_EMAIL in .env.local if you changed the admin's email on the Users page."
+    );
+  } else if (!existing) {
     await users.insertOne({
       _id: new ObjectId(),
       email,
@@ -50,10 +57,17 @@ async function main() {
     console.log(`Administrator ${existing.name} <${email}> already exists — left unchanged.`);
   }
 
-  if (process.argv.includes("--sample-data") || process.argv.includes("--reset-sample-data")) {
+  if (process.argv.includes("--remove-sample-data")) {
+    const removed = await clearSampleData(db);
+    console.log(
+      `Removed sample audit data: ${removed.auditRuns} audit runs, ${removed.anomalies} findings, ` +
+        `${removed.accessEvents} door events, ${removed.reservations} reservations, ${removed.notes} notes. ` +
+        "Real uploads, users and settings kept."
+    );
+  } else if (process.argv.includes("--sample-data") || process.argv.includes("--reset-sample-data")) {
     if (process.argv.includes("--reset-sample-data")) {
       await clearSampleData(db);
-      console.log("Cleared sample audit data (users and settings kept).");
+      console.log("Cleared sample audit data (real uploads, users and settings kept).");
     }
     if (await hasSampleData(db)) {
       console.log("Sample audit data already loaded — use --reset-sample-data to reload.");

@@ -89,12 +89,12 @@ export function NotesReviewPanel({
               placeholder="What did you verify? Who did you speak to?"
               rows={3}
               maxLength={2000}
-              className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 mt-1.5 block min-h-[70px] w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-[13.5px] outline-none focus-visible:ring-[3px]"
+              className="border-input text-ink placeholder:text-subtle focus-visible:border-ring focus-visible:ring-ring/40 mt-1.5 block min-h-17.5 w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-[13.5px] outline-none focus-visible:ring-[3px]"
             />
             <Button
               type="submit"
               disabled={saving}
-              className="bg-teal hover:bg-teal-hover mt-3 h-[38px] rounded-lg px-3.5 text-[13.5px] font-semibold"
+              className="bg-teal hover:bg-teal-hover mt-3 h-9.5 rounded-lg px-3.5 text-[13.5px] font-semibold"
             >
               {saving && <Loader2 className="animate-spin" />}
               {saving ? "Saving…" : "Add note"}

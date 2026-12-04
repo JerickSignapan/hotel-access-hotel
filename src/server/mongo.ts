@@ -24,6 +24,8 @@ export interface UserDoc {
   lockedUntil: Date | null;
   createdAt: Date;
   lastLoginAt: Date | null;
+  /** Set when an administrator issued a temporary password. */
+  mustChangePassword?: boolean;
 }
 
 export interface SessionDoc {
@@ -45,6 +47,8 @@ export interface AnomalyDoc extends Omit<Anomaly, "id" | "investigator" | "inves
   seq: number;
   investigator: { id: string; name: string } | null;
   updatedAt: Date;
+  /** The engine's template wording, kept once the AI has rewritten `explanation`. */
+  ruleExplanation?: string;
 }
 
 export interface AccessEventDoc extends Omit<AccessLogEntry, "id"> {
@@ -72,7 +76,7 @@ export interface AuditMetrics {
   hourlyByDay: Record<string, number[]>;
   roomRisk: { room: string; flaggedEvents: number; risk: "high" | "medium" | "low" }[];
   stats: { label: string; value: string; tone?: "ok" | "high" | "medium" | "low" }[];
-  summary: { text: string; confidence: string };
+  summary: { text: string; confidence: string; ruleText?: string };
   period: string;
 }
 
@@ -81,6 +85,8 @@ export interface AuditRunDoc extends Omit<AuditRun, "id"> {
   /** True when findings/events for this run are stored (only the latest in the sample). */
   hasData: boolean;
   metrics?: AuditMetrics;
+  /** Dates the engine analysed ("YYYY-MM-DD"), i.e. the overlap of both reports. */
+  period?: { from: string; to: string };
   /** Validation results of the uploaded files (draft and submitted real uploads). */
   uploads?: Partial<Record<ImportKind, ImportReport>>;
   createdAt?: Date;
@@ -103,7 +109,7 @@ export interface SettingsDoc extends AppSettings {
 
 export interface TrailDoc {
   _id: ObjectId;
-  entity: "anomaly" | "settings";
+  entity: "anomaly" | "settings" | "user" | "audit";
   entityId: string;
   /** Human-readable, e.g. "Status set to Resolved". */
   text: string;

@@ -4,7 +4,7 @@ export function BrandMark() {
     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#13857a]">
       <svg
         viewBox="0 0 24 24"
-        className="size-[18px]"
+        className="size-4.5"
         fill="none"
         stroke="white"
         strokeWidth={2}

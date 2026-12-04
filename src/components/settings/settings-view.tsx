@@ -74,8 +74,8 @@ export function SettingsView({
         : "Showing default settings.");
 
   return (
-    <div className="space-y-[18px]">
-      <div className="grid gap-[18px] xl:grid-cols-2">
+    <div className="space-y-4.5">
+      <div className="grid gap-4.5 xl:grid-cols-2">
         <HotelConfigCard value={form} onChange={patch} errors={visibleErrors} />
         <AuditRulesCard value={form} onChange={patch} errors={visibleErrors} />
         <CardRulesCard value={form} onChange={patch} />

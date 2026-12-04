@@ -28,10 +28,10 @@ export function ActivityTimelineCard({
   const total = data.reduce((s, v) => s + v, 0);
 
   return (
-    <Panel className="p-[18px]">
+    <Panel className="p-4.5">
       <PanelHeader
         title="Door access activity timeline"
-        subtitle={`Door openings per hour · ${day}, ${year} · ${total.toLocaleString()} events`}
+        subtitle={`Door openings per hour · ${day}, ${year} · ${total.toLocaleString()} event${total === 1 ? "" : "s"}`}
         action={
           <SegmentedControl
             aria-label="Day"
@@ -44,7 +44,7 @@ export function ActivityTimelineCard({
       <AreaChart
         className="mt-4"
         data={data}
-        yMax={70}
+        yMax={Math.max(70, Math.ceil(Math.max(...data) / 10) * 10)}
         xLabels={HOUR_LABELS}
         formatIndex={formatHour}
       />

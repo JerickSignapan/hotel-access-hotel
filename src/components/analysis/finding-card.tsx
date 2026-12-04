@@ -52,7 +52,9 @@ export function FindingCard({
 
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div className="rounded-lg bg-[#eef6f4] px-4 py-3">
-          <p className="text-ink text-[12.5px] font-bold">AI explanation</p>
+          <p className="text-ink text-[12.5px] font-bold">
+            {f.aiExplained === false ? "Rule-based explanation" : "AI explanation"}
+          </p>
           <p className="text-ink-soft mt-1 text-[13px] leading-[1.55]">{f.explanation}</p>
         </div>
         <div className="bg-surface-muted rounded-lg px-4 py-3">

@@ -28,6 +28,8 @@ export interface Anomaly {
   holder: string;
   /** Display date/time, e.g. "Dec 3 · 11:35 AM" */
   accessAt: string;
+  /** Same moment as local wall-clock "YYYY-MM-DDTHH:mm:ss" (for date filters). */
+  accessAtIso?: string;
   category: AnomalyCategory;
   evidenceCount: number;
   status: ReviewStatus;
@@ -37,8 +39,10 @@ export interface Anomaly {
   reservationStatus: string;
   /** e.g. "Dec 3, 2026 · 11:00 AM"; null when there is no related stay. */
   relatedCheckout: string | null;
-  /** Full plain-language AI explanation. */
+  /** Full plain-language explanation (AI-written once Ollama has run). */
   explanation: string;
+  /** True when `explanation` was written by the AI model. */
+  aiExplained?: boolean;
   recommendation: string;
   /** Assigned reviewer's display name, if any. */
   investigator?: string;

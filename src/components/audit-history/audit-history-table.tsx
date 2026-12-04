@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { Fragment, useState, useTransition, type ReactNode } from "react";
+import { Loader2, RefreshCw, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,25 +13,32 @@ import { Panel } from "@/components/shared/panel";
 import { formatLongDateTime } from "@/lib/format";
 import type { AuditRun, AuditRunStatus } from "@/lib/mock-data/audits";
 import { cn } from "@/lib/utils";
+import { analyseAuditNow, deleteAudit } from "@/server/audit-actions";
 
 const th =
-  "text-ink-soft bg-surface-muted sticky top-0 z-10 h-[56px] px-3 text-[12.5px] leading-tight font-semibold whitespace-normal";
+  "text-ink-soft bg-surface-muted sticky top-0 z-10 h-14 px-3 text-[12.5px] leading-tight font-semibold whitespace-normal";
 
 const COLUMN_COUNT = 10;
 
 export function AuditHistoryTable({
   runs,
   resultLinks,
+  canAnalyse = false,
+  isAdmin = false,
 }: {
   runs: AuditRun[];
   resultLinks: Record<string, string>;
+  /** Investigators and admins can analyse audits awaiting analysis. */
+  canAnalyse?: boolean;
+  /** Only admins can re-analyse completed audits or delete audits. */
+  isAdmin?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <Panel className="overflow-hidden">
-      <div className="scrollbar-thin max-h-[446px] overflow-auto">
-        <table className="w-full min-w-[1100px] text-[13.5px]">
+      <div className="scrollbar-thin max-h-111.5 overflow-auto">
+        <table className="w-full min-w-275 text-[13.5px]">
           <TableHeader className="[&_tr]:border-hairline">
             <TableRow className="hover:bg-transparent">
               <TableHead className={th}>Audit ID</TableHead>
@@ -38,9 +47,9 @@ export function AuditHistoryTable({
               <TableHead className={th}>Reservation report</TableHead>
               <TableHead className={th}>Records</TableHead>
               <TableHead className={th}>Anomalies</TableHead>
-              <TableHead className={cn(th, "w-[52px]")}>High-risk</TableHead>
+              <TableHead className={cn(th, "w-13")}>High-risk</TableHead>
               <TableHead className={th}>Status</TableHead>
-              <TableHead className={cn(th, "w-[90px]")}>Uploaded by</TableHead>
+              <TableHead className={cn(th, "w-22.5")}>Uploaded by</TableHead>
               <TableHead className={cn(th, "pr-4")}>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -53,10 +62,10 @@ export function AuditHistoryTable({
                   <TableRow className={cn("border-hairline hover:bg-slate-50/70", open && "bg-slate-50/70")}>
                     <TableCell className="text-ink px-3 py-2.5 font-bold">{run.id}</TableCell>
                     <TableCell className="text-ink px-3">{formatLongDateTime(run.uploadedAt)}</TableCell>
-                    <TableCell className="text-ink-soft w-[185px] min-w-[185px] px-3 whitespace-normal">
+                    <TableCell className="text-ink-soft w-46.25 min-w-46.25 px-3 whitespace-normal">
                       {run.doorlockReport.name}
                     </TableCell>
-                    <TableCell className="text-ink-soft w-[185px] min-w-[185px] px-3 whitespace-normal">
+                    <TableCell className="text-ink-soft w-46.25 min-w-46.25 px-3 whitespace-normal">
                       {run.reservationReport.name}
                     </TableCell>
                     <TableCell className="text-ink px-3 tabular-nums">{r ? r.records.toLocaleString() : run.imported ? run.imported.doorEvents.toLocaleString() : "—"}</TableCell>
@@ -69,14 +78,14 @@ export function AuditHistoryTable({
                     <TableCell className="px-3">
                       <AuditRunStatusBadge status={run.status} />
                     </TableCell>
-                    <TableCell className="text-ink max-w-[90px] px-3 whitespace-normal">{run.uploadedBy}</TableCell>
+                    <TableCell className="text-ink max-w-22.5 px-3 whitespace-normal">{run.uploadedBy}</TableCell>
                     <TableCell className="px-3 pr-4">
                       <Button
                         variant="outline"
                         onClick={() => setOpenId(open ? null : run.id)}
                         aria-expanded={open}
                         aria-controls={`audit-${run.id}`}
-                        className="border-input text-teal hover:text-teal h-[34px] rounded-lg px-3 text-[13px] font-semibold shadow-none"
+                        className="border-input text-teal hover:text-teal h-8.5 rounded-lg px-3 text-[13px] font-semibold shadow-none"
                       >
                         {open ? "Hide report" : "View report"}
                       </Button>
@@ -86,6 +95,7 @@ export function AuditHistoryTable({
                     <TableRow id={`audit-${run.id}`} className="border-hairline bg-surface-muted hover:bg-surface-muted">
                       <TableCell colSpan={COLUMN_COUNT} className="px-4 py-4 whitespace-normal">
                         <AuditRunSummary run={run} resultsHref={resultLinks[run.id]} />
+                        <AuditActions run={run} canAnalyse={canAnalyse} isAdmin={isAdmin} />
                       </TableCell>
                     </TableRow>
                   )}
@@ -96,6 +106,85 @@ export function AuditHistoryTable({
         </table>
       </div>
     </Panel>
+  );
+}
+
+function AuditActions({ run, canAnalyse, isAdmin }: { run: AuditRun; canAnalyse: boolean; isAdmin: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState<"analyse" | "delete" | null>(null);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const completed = run.status === "Completed";
+  const showAnalyse = completed ? isAdmin : canAnalyse;
+  if (!showAnalyse && !isAdmin) return null;
+
+  function analyse() {
+    if (
+      completed &&
+      !window.confirm(
+        `Re-analyse ${run.id} with the current Settings?\n\nIts findings are replaced: review status, assignments and investigation notes on the current findings will be lost.`
+      )
+    )
+      return;
+    setMessage(null);
+    setBusy("analyse");
+    start(async () => {
+      const res = await analyseAuditNow(run.id);
+      setBusy(null);
+      if (res.ok) {
+        setMessage({ tone: "ok", text: `Analysis finished: ${res.data.anomalies} finding${res.data.anomalies === 1 ? "" : "s"}. AI wording is being written in the background.` });
+        router.refresh();
+      } else setMessage({ tone: "error", text: res.error });
+    });
+  }
+
+  function remove() {
+    if (
+      !window.confirm(
+        `Delete ${run.id} permanently?\n\nIts door events, reservations, findings and investigation notes are removed. This can’t be undone.`
+      )
+    )
+      return;
+    setMessage(null);
+    setBusy("delete");
+    start(async () => {
+      const res = await deleteAudit(run.id);
+      setBusy(null);
+      if (res.ok) router.refresh();
+      else setMessage({ tone: "error", text: res.error });
+    });
+  }
+
+  return (
+    <div className="border-hairline mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
+      {showAnalyse && (
+        <Button
+          variant="outline"
+          onClick={analyse}
+          disabled={pending}
+          className="border-input text-ink h-8.5 gap-1.5 rounded-lg px-3 text-[13px] font-semibold shadow-none"
+        >
+          {busy === "analyse" ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+          {completed ? "Re-analyse with current Settings" : "Analyse now"}
+        </Button>
+      )}
+      {isAdmin && (
+        <Button
+          variant="outline"
+          onClick={remove}
+          disabled={pending}
+          className="border-input text-risk-high hover:text-risk-high h-8.5 gap-1.5 rounded-lg px-3 text-[13px] font-semibold shadow-none"
+        >
+          {busy === "delete" ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+          Delete audit
+        </Button>
+      )}
+      {message && (
+        <p role={message.tone === "error" ? "alert" : "status"} className={cn("text-[13px]", message.tone === "error" ? "text-risk-high" : "text-ok")}>
+          {message.text}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -120,10 +209,10 @@ function AuditRunSummary({ run, resultsHref }: { run: AuditRun; resultsHref?: st
   if (run.status === "Failed") {
     return (
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <p className="text-ink-soft max-w-[720px] text-[13.5px] leading-[1.5]">
+        <p className="text-ink-soft max-w-180 text-[13.5px] leading-normal">
           <span className="text-risk-high font-semibold">Analysis did not run.</span> {run.error}
         </p>
-        <Button asChild className="bg-teal hover:bg-teal-hover h-[34px] rounded-lg px-3 text-[13px] font-semibold">
+        <Button asChild className="bg-teal hover:bg-teal-hover h-8.5 rounded-lg px-3 text-[13px] font-semibold">
           <Link href="/upload">Upload again</Link>
         </Button>
       </div>
@@ -142,7 +231,7 @@ function AuditRunSummary({ run, resultsHref }: { run: AuditRun; resultsHref?: st
           </Fact>
           <Fact label="Overlapping period">{i?.period ?? "—"}</Fact>
         </dl>
-        <p className="text-ink-soft max-w-[420px] text-[13px]">
+        <p className="text-ink-soft max-w-105 text-[13px]">
           Files are imported and validated. Findings appear once the analysis runs.
         </p>
       </div>
@@ -169,7 +258,7 @@ function AuditRunSummary({ run, resultsHref }: { run: AuditRun; resultsHref?: st
         </Fact>
       </dl>
       {resultsHref && (
-        <Button asChild className="bg-teal hover:bg-teal-hover h-[34px] rounded-lg px-3 text-[13px] font-semibold">
+        <Button asChild className="bg-teal hover:bg-teal-hover h-8.5 rounded-lg px-3 text-[13px] font-semibold">
           <Link href={resultsHref}>Open full results</Link>
         </Button>
       )}

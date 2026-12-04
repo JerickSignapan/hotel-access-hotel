@@ -29,7 +29,7 @@ export function ReservationCard({
           <Field label="Checkout">{formatLongDateTime(reservation.checkOut)}</Field>
         </dl>
       ) : (
-        <p className="text-ink-soft bg-surface-muted mt-4 rounded-lg px-4 py-3 text-[13.5px] leading-[1.5]">
+        <p className="text-ink-soft bg-surface-muted mt-4 rounded-lg px-4 py-3 text-[13.5px] leading-normal">
           No reservation was active for Room {anomaly.room} during the flagged period. The room is
           treated as vacant.
         </p>

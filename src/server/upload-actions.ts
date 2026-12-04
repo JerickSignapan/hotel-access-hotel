@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { can } from "@/lib/auth/roles";
 import { formatDateInZone, localIsoInZone } from "@/lib/format";
@@ -9,6 +10,9 @@ import { overlapOf, rangeLabel, sizeLabel, type ImportKind, type ImportReport } 
 import { parseReservations } from "@/lib/import/reservations";
 import { ImportError } from "@/lib/import/sheet";
 import type { ActionResult } from "./actions";
+import { enrichAudit } from "./ai";
+import { analyseAudit } from "./analysis";
+import { purgeExpiredAudits } from "./audit-data";
 import { requireUser } from "./auth";
 import { collections } from "./db";
 import type { AccessEventDoc, AuditRunDoc, ReservationDoc } from "./mongo";
@@ -184,8 +188,8 @@ export async function removeReport(kind: ImportKind): Promise<ActionResult> {
   return { ok: true, data: undefined };
 }
 
-/** Submit the draft: both files must be valid. Detection runs in the next step. */
-export async function submitAudit(): Promise<ActionResult<{ auditId: string }>> {
+/** Submit the draft (both files must be valid), then run the detection engine. */
+export async function submitAudit(): Promise<ActionResult<{ auditId: string; completed: boolean; error?: string }>> {
   const user = await uploader();
   if (!user) return { ok: false, error: "You don't have permission to run audits." };
 
@@ -217,6 +221,21 @@ export async function submitAudit(): Promise<ActionResult<{ auditId: string }>> 
   );
   if (update.matchedCount === 0) return { ok: false, error: "This audit was already submitted." };
 
+  const c = await collections();
+  const analysis = await analyseAudit(c, draft._id);
+  // AI wording runs after the response so the user sees findings straight away.
+  after(async () => {
+    // Retention first (cheap), then the AI wording for the new audit.
+    await purgeExpiredAudits(c, settings.retentionDays).catch((err) => console.error("[retention]", err));
+    if (analysis.ok) await enrichAudit(c, draft._id);
+    revalidatePath("/", "layout");
+  });
+
   revalidatePath("/", "layout");
-  return { ok: true, data: { auditId: draft._id } };
+  return {
+    ok: true,
+    data: analysis.ok
+      ? { auditId: draft._id, completed: true }
+      : { auditId: draft._id, completed: false, error: analysis.error },
+  };
 }

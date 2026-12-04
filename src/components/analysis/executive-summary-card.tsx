@@ -1,24 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { RefreshCw, Sparkles } from "lucide-react";
 
+import type { AuditRun } from "@/lib/mock-data/audits";
 import { cn } from "@/lib/utils";
+import { regenerateSummary, retryAiExplanations } from "@/server/ai-actions";
 
 export function ExecutiveSummaryCard({
   text,
   auditId,
   confidence,
+  ai,
+  canRegenerate = false,
+  showSource = true,
 }: {
+  /** Settings → AI → "Show wording source". */
+  showSource?: boolean;
   text: string;
   auditId: string;
   confidence: string;
+  /** Progress of the background AI wording step, if it has run. */
+  ai?: AuditRun["ai"];
+  canRegenerate?: boolean;
 }) {
-  const [regenerating, setRegenerating] = useState(false);
+  const router = useRouter();
+  const [shown, setShown] = useState({ text, confidence });
+  const [error, setError] = useState<string | null>(null);
+  const [regenerating, startRegenerate] = useTransition();
+  const running = ai?.status === "running";
+
+  // Pick up the AI's text when the page refreshes.
+  useEffect(() => setShown({ text, confidence }), [text, confidence]);
+
+  // While the AI writes in the background, refresh to show its progress.
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => router.refresh(), 5000);
+    return () => window.clearInterval(t);
+  }, [running, router]);
 
   function regenerate() {
-    setRegenerating(true);
-    window.setTimeout(() => setRegenerating(false), 1200);
+    setError(null);
+    startRegenerate(async () => {
+      const res = await regenerateSummary(auditId);
+      if (res.ok) setShown(res.data);
+      else setError(res.error);
+    });
+  }
+
+  function retry() {
+    setError(null);
+    startRegenerate(async () => {
+      const res = await retryAiExplanations(auditId);
+      if (res.ok) router.refresh();
+      else setError(res.error);
+    });
   }
 
   return (
@@ -30,15 +68,17 @@ export function ExecutiveSummaryCard({
           </span>
           <h2 className="text-[16px] font-bold">AI executive summary</h2>
         </div>
-        <button
-          type="button"
-          onClick={regenerate}
-          disabled={regenerating}
-          className="flex h-8 items-center gap-1.5 rounded-lg border border-white/25 px-3 text-[12.5px] font-semibold text-white hover:bg-white/10 disabled:opacity-70"
-        >
-          <RefreshCw className={cn("size-3.5", regenerating && "animate-spin")} />
-          {regenerating ? "Regenerating…" : "Regenerate summary"}
-        </button>
+        {canRegenerate && (
+          <button
+            type="button"
+            onClick={regenerate}
+            disabled={regenerating || running}
+            className="flex h-8 items-center gap-1.5 rounded-lg border border-white/25 px-3 text-[12.5px] font-semibold text-white hover:bg-white/10 disabled:opacity-70"
+          >
+            <RefreshCw className={cn("size-3.5", regenerating && "animate-spin")} />
+            {regenerating ? "Regenerating…" : "Regenerate summary"}
+          </button>
+        )}
       </div>
 
       <p
@@ -48,12 +88,34 @@ export function ExecutiveSummaryCard({
         )}
         aria-busy={regenerating}
       >
-        {text}
+        {shown.text}
       </p>
 
+      {running && (
+        <p className="mt-3 flex items-center gap-2 text-[12.5px] text-[#9fe3d8]" aria-live="polite">
+          <RefreshCw className="size-3.5 animate-spin" />
+          AI is writing explanations{ai.total ? ` (${ai.done} of ${ai.total})` : ""}… the first one can take about a minute.
+        </p>
+      )}
+      {ai?.status === "failed" && (
+        <p className="mt-3 text-[12.5px] text-[#ffc9c9]">
+          AI wording unavailable: {ai.error} Rule-based text is shown.{" "}
+          {canRegenerate && (
+            <button type="button" onClick={retry} className="font-semibold underline">
+              Try again
+            </button>
+          )}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-[12.5px] text-[#ffc9c9]">
+          {error}
+        </p>
+      )}
+
       <p className="text-nav-muted mt-4 text-[12px]">
-        Generated from {auditId} · Confidence: {confidence} · Findings need human verification
-        before any action.
+        Generated from {auditId}
+        {showSource ? ` · ${shown.confidence}` : ""} · Findings need human verification before any action.
       </p>
     </section>
   );

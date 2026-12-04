@@ -43,6 +43,8 @@ export interface AppSettings {
   riskSensitivity: Sensitivity;
   cardRules: Record<CardType, CardRule>;
   authorisedHolders: string[];
+  /** Delete audits (guest data) this many days after upload; 0 = keep forever. */
+  retentionDays: number;
   ai: {
     explanations: boolean;
     executiveSummary: boolean;
@@ -70,6 +72,7 @@ export const defaultSettings: AppSettings = {
     AUTH: "review-unknown",
   },
   authorisedHolders: ["HOUSEKEEPING", "FRONT DESK", "MAINTENANCE", "SECURITY DESK"],
+  retentionDays: 365,
   ai: {
     explanations: true,
     executiveSummary: true,
@@ -96,6 +99,8 @@ export function validateSettings(s: AppSettings): SettingsErrors {
     e.repeatThreshold = "Use 2–100 openings.";
   if (!Number.isInteger(s.repeatWindowMinutes) || s.repeatWindowMinutes < 1 || s.repeatWindowMinutes > 240)
     e.repeatWindowMinutes = "Use 1–240 minutes.";
+  if (!Number.isInteger(s.retentionDays) || s.retentionDays < 0 || s.retentionDays > 3650)
+    e.retentionDays = "Use 0–3650 days (0 keeps data forever).";
   return e;
 }
 
