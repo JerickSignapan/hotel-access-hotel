@@ -10,6 +10,8 @@ export interface SheetTable {
   /** 1-based row number of the header in the sheet. */
   headerRow: number;
   rows: SheetRow[];
+  /** Text of a "Filters: …" footer row, when the export printed one (Cloudbeds does). */
+  filters: string | null;
 }
 
 export const MAX_ROWS = 200_000;
@@ -50,12 +52,21 @@ export function readTable(data: ArrayBuffer | Uint8Array, expected: string[], mi
 
   const rows: SheetRow[] = [];
   let ended = false;
+  let filters: string | null = null;
   body.forEach((cells, i) => {
     if (ended) return;
     const first = cells.find((c) => c !== null && String(c).trim() !== "");
     // Report footers ("Filters: …", "Total") mark the end of the data.
     if (typeof first === "string" && /^(filters?|grand total|totals?)\b/i.test(first.trim())) {
       ended = true;
+      if (/^filters?\b/i.test(first.trim())) {
+        filters = cells
+          .filter((c) => c !== null && String(c).trim() !== "")
+          .map((c) => String(c).trim())
+          .slice(1)
+          .join(" ")
+          .slice(0, 1000) || null;
+      }
       return;
     }
     const filled = cells.filter((c) => c !== null && String(c).trim() !== "").length;
@@ -67,7 +78,7 @@ export function readTable(data: ArrayBuffer | Uint8Array, expected: string[], mi
     rows.push(row);
   });
 
-  return { sheetName: best.sheetName, headers: headers.filter(Boolean), headerRow: best.index + 1, rows };
+  return { sheetName: best.sheetName, headers: headers.filter(Boolean), headerRow: best.index + 1, rows, filters };
 }
 
 /**

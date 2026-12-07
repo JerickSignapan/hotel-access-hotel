@@ -20,6 +20,9 @@ export default async function RoomActivityPage({
   if (!/^\d{1,5}$/.test(room)) notFound();
   const summary = await getRoomSummary(room);
   if (!summary) notFound();
+  // The door history goes to its table only; the cards get the summary without it.
+  const { events, ...rest } = summary;
+  const lean = { ...rest, events: [] };
 
   return (
     <>
@@ -29,13 +32,13 @@ export default async function RoomActivityPage({
       />
       <PageBody>
         <div className="space-y-4.5">
-          <RoomHeader summary={summary} />
+          <RoomHeader summary={lean} />
           <div className="grid gap-4.5 lg:grid-cols-3">
-            <RoomReservationsCard summary={summary} />
-            <AccessFrequencyCard summary={summary} />
-            <HoldersCard summary={summary} />
+            <RoomReservationsCard summary={lean} />
+            <AccessFrequencyCard summary={lean} />
+            <HoldersCard summary={lean} />
           </div>
-          <RoomHistoryTable events={summary.events} />
+          <RoomHistoryTable events={events} room={room} />
         </div>
       </PageBody>
     </>

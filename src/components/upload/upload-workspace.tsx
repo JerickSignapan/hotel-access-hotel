@@ -36,26 +36,46 @@ export function UploadWorkspace({
   const allReady = KINDS.every((k) => report(k)?.status === "ready");
   const overlap = overlapOf(report("doorlock"), report("reservation"));
 
-  function handleFile(kind: ImportKind, file: File) {
+  /**
+   * Upload one or more files. Doorlock files are sent one at a time (each under the
+   * 25 MB limit): the first replaces what is there unless `add` is set, the rest are merged in.
+   */
+  function handleFiles(kind: ImportKind, files: File[], add = false) {
     const previous = states[kind];
+    const list = kind === "doorlock" ? files : files.slice(0, 1);
     setError(null);
-    setStates((s) => ({ ...s, [kind]: { phase: "uploading", fileName: file.name, sizeLabel: sizeLabel(file.size) } }));
-    const form = new FormData();
-    form.set("kind", kind);
-    form.set("file", file);
     startUpload(async () => {
-      try {
-        const res = await uploadReport(form);
-        if (res.ok) {
-          setSessionId(res.data.auditId);
-          setStates((s) => ({ ...s, [kind]: { phase: "done", report: res.data.report } }));
-        } else {
-          setStates((s) => ({ ...s, [kind]: previous }));
-          setError(res.error);
+      let last: ImportReport | null = null;
+      const failed: string[] = [];
+      for (const [i, file] of list.entries()) {
+        setStates((s) => ({
+          ...s,
+          [kind]: {
+            phase: "uploading",
+            fileName: list.length > 1 ? `File ${i + 1} of ${list.length}: ${file.name}` : file.name,
+            sizeLabel: sizeLabel(file.size),
+          },
+        }));
+        const form = new FormData();
+        form.set("kind", kind);
+        form.set("file", file);
+        form.set("mode", add || i > 0 ? "append" : "replace");
+        try {
+          const res = await uploadReport(form);
+          if (res.ok) {
+            setSessionId(res.data.auditId);
+            last = res.data.report;
+          } else {
+            failed.push(res.error);
+          }
+        } catch {
+          failed.push(`${file.name}: upload failed (check the size, 25 MB max, and your connection).`);
         }
-      } catch {
-        setStates((s) => ({ ...s, [kind]: previous }));
-        setError("Upload failed. Check the file size (25 MB max) and your connection, then try again.");
+      }
+      const done = last;
+      setStates((s) => ({ ...s, [kind]: done ? { phase: "done", report: done } : previous }));
+      if (failed.length) {
+        setError(failed.length === 1 ? failed[0] : `${failed.length} files were not uploaded: ${failed.slice(0, 3).join(" · ")}${failed.length > 3 ? " …" : ""}`);
       }
     });
   }
@@ -108,7 +128,8 @@ export function UploadWorkspace({
             state={states[kind]}
             canUpload={canUpload}
             busy={busy || submitting}
-            onFile={(f) => handleFile(kind, f)}
+            onFiles={(f) => handleFiles(kind, f)}
+            onAddFiles={(f) => handleFiles(kind, f, true)}
             onRemove={() => handleRemove(kind)}
           />
         ))}

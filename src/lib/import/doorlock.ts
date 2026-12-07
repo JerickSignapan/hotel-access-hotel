@@ -48,7 +48,7 @@ function parseOpenWay(value: unknown): AccessLogEntry["openWay"] | null {
 
 const STAFF_PATTERNS: [RegExp, string][] = [
   [/^h\.?k\.?$|house\s*keep/i, "HOUSEKEEPING"],
-  [/front\s*desk|^fd$|reception/i, "FRONT DESK"],
+  [/front\s*(desk|office)|^f\.?[do]\.?$|reception/i, "FRONT DESK"],
   [/mainten|engineer/i, "MAINTENANCE"],
   [/security|guard/i, "SECURITY DESK"],
 ];

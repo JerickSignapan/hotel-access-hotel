@@ -7,7 +7,6 @@ import { requireUser } from "@/server/auth";
 import {
   getCurrentAudit,
   getSettings,
-  listAccessEvents,
   listAnomalies,
   listExports,
   listNotes,
@@ -34,9 +33,8 @@ export default async function ReportsPage() {
   }
 
   const id = current.run.id;
-  const [anomalies, logs, reservations, rooms, exports] = await Promise.all([
+  const [anomalies, reservations, rooms, exports] = await Promise.all([
     listAnomalies(id),
-    listAccessEvents(id),
     listReservations(id),
     getAllRoomSummaries(),
     listExports(),
@@ -53,7 +51,8 @@ export default async function ReportsPage() {
     summary: current.metrics.summary.text,
     confidence: current.metrics.summary.confidence,
     anomalies,
-    logs,
+    // Door events are loaded when a report is generated (see loadReportLogs).
+    logs: [],
     reservations,
     rooms: rooms ?? [],
     notes,

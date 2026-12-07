@@ -1,90 +1,116 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Panel } from "@/components/shared/panel";
 import { Pagination } from "@/components/shared/pagination";
-import {
-  accessLogsToCsv,
-  defaultAccessLogFilters,
-  filterAccessLogs,
-  sortAccessLogs,
-  type AccessLogFilters,
-  type SortKey,
-  type SortState,
-} from "@/lib/access-log-query";
-import { dateOptions, floorsOf } from "@/lib/date-filter";
-import { downloadCsv } from "@/lib/download";
+import type { AccessLogFilters, SortKey, SortState } from "@/lib/access-log-query";
+import type { DateOption } from "@/lib/date-filter";
 import type { AccessLogEntry } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { AccessLogFiltersBar } from "./access-log-filters";
 import { AccessLogTable } from "./access-log-table";
 
-const PAGE_SIZE = 12;
-
+/**
+ * Access Logs: the server filters, sorts and pages (a year of door events is too
+ * many to send to the browser); every choice here is kept in the URL.
+ */
 export function AccessLogsView({
-  logs,
-  period,
+  rows,
+  filters,
+  sort,
+  page,
+  pageCount,
+  matching,
+  total,
+  pageSize,
+  dateOptions,
+  floors,
 }: {
-  logs: AccessLogEntry[];
-  /** Analysed dates; events outside them show as "Not analysed". */
-  period: { from: string; to: string };
+  rows: AccessLogEntry[];
+  filters: AccessLogFilters;
+  sort: SortState;
+  page: number;
+  pageCount: number;
+  matching: number;
+  total: number;
+  pageSize: number;
+  dateOptions: DateOption[];
+  floors: number[];
 }) {
-  const dates = useMemo(() => dateOptions(logs.map((l) => l.openTime), { short: true, focus: period }), [logs, period]);
-  const floors = useMemo(() => floorsOf(logs), [logs]);
-  const [filters, setFilters] = useState<AccessLogFilters>(defaultAccessLogFilters);
-  const [sort, setSort] = useState<SortState>({ key: "openTime", dir: "desc" });
-  const [page, setPage] = useState(1);
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [pending, start] = useTransition();
+  // The search box updates the URL after a short pause, not on every key.
+  const [search, setSearch] = useState(filters.search);
+  const timer = useRef<number | null>(null);
+  useEffect(() => setSearch(filters.search), [filters.search]);
 
-  const filtered = useMemo(
-    () => sortAccessLogs(filterAccessLogs(logs, filters), sort),
-    [logs, filters, sort]
-  );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const current = Math.min(page, pageCount);
-  const start = (current - 1) * PAGE_SIZE;
-  const visible = filtered.slice(start, start + PAGE_SIZE);
+  function go(changes: Record<string, string | null>, resetPage = true) {
+    const next = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(changes)) {
+      if (v === null || v === "" || v === "all") next.delete(k);
+      else next.set(k, v);
+    }
+    if (resetPage) next.delete("page");
+    const qs = next.toString();
+    start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+  }
 
   function updateFilter<K extends keyof AccessLogFilters>(key: K, value: AccessLogFilters[K]) {
-    setFilters((f) => {
-      const next = { ...f, [key]: value };
+    switch (key) {
+      case "search":
+        setSearch(value as string);
+        if (timer.current) window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => go({ q: (value as string).trim() }), 350);
+        return;
+      case "day":
+        return go({ day: value as string });
+      case "floor":
+        return go({ floor: value as string });
+      case "cardType":
+        return go({ card: value as string });
+      case "holderKind":
+        return go({ holder: value as string });
       // "Only flagged" and "Only normal" are mutually exclusive.
-      if (key === "onlyFlagged" && value) next.onlyNormal = false;
-      if (key === "onlyNormal" && value) next.onlyFlagged = false;
-      return next;
-    });
-    setPage(1);
+      case "onlyFlagged":
+        return go({ show: value ? "flagged" : filters.onlyNormal ? "normal" : null });
+      case "onlyNormal":
+        return go({ show: value ? "normal" : filters.onlyFlagged ? "flagged" : null });
+    }
   }
 
   function toggleSort(key: SortKey) {
-    setSort((s) =>
-      s.key === key
-        ? { key, dir: s.dir === "asc" ? "desc" : "asc" }
-        : { key, dir: key === "openTime" ? "desc" : "asc" }
-    );
-    setPage(1);
+    const dir = sort.key === key ? (sort.dir === "asc" ? "desc" : "asc") : key === "openTime" ? "desc" : "asc";
+    go({ sort: key === "openTime" ? null : key, dir: dir === "desc" && key === "openTime" ? null : dir });
   }
+
+  const first = (page - 1) * pageSize;
+  const exportHref = `${pathname}/export${params.toString() ? `?${params.toString()}` : ""}`;
 
   return (
     <div className="space-y-4.5">
       <AccessLogFiltersBar
-        filters={filters}
+        filters={{ ...filters, search }}
         onChange={updateFilter}
-        dateOptions={dates}
+        dateOptions={dateOptions}
         floors={floors}
-        exportDisabled={filtered.length === 0}
-        onExport={() => downloadCsv("access-logs-filtered.csv", accessLogsToCsv(filtered))}
+        exportDisabled={matching === 0}
+        onExport={() => window.location.assign(exportHref)}
       />
 
-      <Panel className="overflow-hidden">
-        <AccessLogTable rows={visible} sort={sort} onSort={toggleSort} />
+      <Panel className={cn("overflow-hidden transition-opacity", pending && "opacity-60")}>
+        <AccessLogTable rows={rows} sort={sort} onSort={toggleSort} />
         <div className="border-hairline flex flex-wrap items-center justify-between gap-3 border-t px-4 py-4">
           <p className="text-ink-soft text-[13px]">
-            {filtered.length === 0
+            {matching === 0
               ? "No records"
-              : `Showing ${start + 1}–${start + visible.length} of ${filtered.length.toLocaleString()} records`}
-            {filtered.length !== logs.length && ` · ${logs.length.toLocaleString()} in the report`}
+              : `Showing ${(first + 1).toLocaleString()}–${(first + rows.length).toLocaleString()} of ${matching.toLocaleString()} records`}
+            {matching !== total && ` · ${total.toLocaleString()} in the report`}
           </p>
-          <Pagination page={current} pageCount={pageCount} onPageChange={setPage} />
+          <Pagination page={page} pageCount={pageCount} onPageChange={(p) => go({ page: p > 1 ? String(p) : null }, false)} />
         </div>
       </Panel>
     </div>

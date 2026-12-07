@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { FilterField, FilterSelect } from "@/components/shared/filter-field";
 import { Panel } from "@/components/shared/panel";
@@ -10,16 +10,22 @@ import {
   type ReservationDetail,
 } from "@/lib/reservation-query";
 import type { Reservation, ReservationStatus } from "@/lib/types";
+import { getReservationDetail } from "@/server/reservation-actions";
 import { ReservationDetailPanel } from "./reservation-detail";
 import { ReservationTable } from "./reservation-table";
 
 export function ReservationsView({
   reservations,
-  details,
+  initialDetail,
 }: {
   reservations: Reservation[];
-  details: Record<string, ReservationDetail>;
+  /** Detail of the first reservation; others load when selected. */
+  initialDetail: { id: string; detail: ReservationDetail } | null;
 }) {
+  const [details, setDetails] = useState<Record<string, ReservationDetail>>(
+    initialDetail ? { [initialDetail.id]: initialDetail.detail } : {}
+  );
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"all" | ReservationStatus>("all");
   const [selectedId, setSelectedId] = useState<string | null>(reservations[0]?.id ?? null);
@@ -30,6 +36,20 @@ export function ReservationsView({
     [reservations, search, status]
   );
   const selected = reservations.find((r) => r.id === selectedId);
+
+  useEffect(() => {
+    if (!selectedId || details[selectedId]) return;
+    let cancelled = false;
+    setDetailError(null);
+    getReservationDetail(selectedId).then((res) => {
+      if (cancelled) return;
+      if (res.ok) setDetails((d) => ({ ...d, [selectedId]: res.data }));
+      else setDetailError(res.error);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, details]);
 
   function select(id: string) {
     setSelectedId(id);
@@ -72,8 +92,12 @@ export function ReservationsView({
       <div className="grid items-start gap-4.5 xl:grid-cols-[minmax(0,1fr)_356px]">
         <ReservationTable rows={rows} selectedId={selectedId} onSelect={select} />
         <div ref={detailRef} className="scroll-mt-24 xl:sticky xl:top-25">
-          {selected ? (
+          {selected && details[selected.id] ? (
             <ReservationDetailPanel reservation={selected} detail={details[selected.id]} />
+          ) : selected ? (
+            <Panel className="text-subtle p-5 text-[13.5px]" aria-busy={!detailError}>
+              {detailError ?? "Loading door access…"}
+            </Panel>
           ) : (
             <Panel className="text-subtle p-5 text-[13.5px]">
               Select a reservation to see its door access.

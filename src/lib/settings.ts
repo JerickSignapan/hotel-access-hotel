@@ -6,6 +6,7 @@ export type CardRule =
   | "validate-reservation"
   | "authorised-log"
   | "require-reason"
+  | "flag-if-vacant"
   | "review-unknown"
   | "always-review"
   | "log-only";
@@ -14,6 +15,7 @@ export const cardRuleLabels: Record<CardRule, string> = {
   "validate-reservation": "Validate against reservation",
   "authorised-log": "Authorised — log & audit",
   "require-reason": "Require logged reason",
+  "flag-if-vacant": "Flag if room has no guest",
   "review-unknown": "Review if holder unknown",
   "always-review": "Always flag for review",
   "log-only": "Log only (no audit)",
@@ -68,7 +70,7 @@ export const defaultSettings: AppSettings = {
   cardRules: {
     GUEST: "validate-reservation",
     MASTER: "authorised-log",
-    EMERGENCY: "require-reason",
+    EMERGENCY: "flag-if-vacant",
     AUTH: "review-unknown",
   },
   authorisedHolders: ["HOUSEKEEPING", "FRONT DESK", "MAINTENANCE", "SECURITY DESK"],

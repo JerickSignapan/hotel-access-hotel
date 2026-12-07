@@ -4,7 +4,7 @@ import * as XLSX from "xlsx";
 
 import { dateOptions, daysBetween, matchDate, spanLabel } from "@/lib/date-filter";
 import { classifyHolder, parseRoom } from "@/lib/import/doorlock";
-import { parseStatus, splitRooms } from "@/lib/import/reservations";
+import { exportFilterChecks, parseStatus, splitRooms } from "@/lib/import/reservations";
 import { parseDateTime, readTable } from "@/lib/import/sheet";
 import { grounded } from "@/server/ai";
 
@@ -46,6 +46,21 @@ describe("import parsing", () => {
     assert.deepEqual(splitRooms("205-Q, 310"), ["205", "310"]);
     assert.equal(parseStatus("Checked Out"), "Checked Out");
     assert.equal(parseStatus("No-Show"), "No Show");
+  });
+
+  it("warns when a Cloudbeds export is filtered by booking date", () => {
+    const real =
+      "Booking Date Time - Property <= 2026-08-01T00:00:00.000Z AND Booking Date Time - Property All AND Check-In Date All AND Primary Guest Full Name All AND Reservation Number All AND Check-Out Date >= 2026-08-01T00:00:00.000Z";
+    const [check] = exportFilterChecks(real);
+    assert.equal(check.level, "warn");
+    assert.match(check.value, /on or before 2026-08-01/);
+    assert.equal(exportFilterChecks("Booking Date Time - Property All AND Check-Out Date >= 2026-01-01T00:00:00.000Z")[0].level, "ok");
+    assert.deepEqual(exportFilterChecks(null), []);
+  });
+
+  it("treats FO / Front Office holders as front desk staff", () => {
+    assert.equal(classifyHolder("FO", "MASTER", "101", []).holder, "FRONT DESK");
+    assert.equal(classifyHolder("Front Office", "MASTER", "101", []).holder, "FRONT DESK");
   });
 
   it("parses the date formats seen in hotel exports", () => {

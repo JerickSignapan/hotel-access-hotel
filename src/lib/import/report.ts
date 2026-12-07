@@ -2,6 +2,18 @@ import type { ValidationCheck } from "@/lib/types";
 
 export type ImportKind = "doorlock" | "reservation";
 
+/** One file of a multi-file doorlock upload (e.g. one export per room). */
+export interface ImportedFile {
+  name: string;
+  bytes: number;
+  status: "ready" | "error";
+  error: string | null;
+  /** Events this file added (after removing ones already uploaded). */
+  added: number;
+  rooms: string[];
+  range: { from: string; to: string } | null;
+}
+
 /** Validation result for one uploaded file, as shown on Upload & Analyze. */
 export interface ImportReport {
   kind: ImportKind;
@@ -21,6 +33,10 @@ export interface ImportReport {
   rooms: string[];
   uploadedAt: string;
   uploadedBy: string;
+  /** Doorlock only: every file in this upload when there is more than one. */
+  files?: ImportedFile[];
+  /** Doorlock only: events dropped because an earlier file already had them. */
+  crossFileDuplicates?: number;
 }
 
 export function sizeLabel(bytes: number) {

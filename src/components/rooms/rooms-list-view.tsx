@@ -127,11 +127,11 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
                           <span className="text-subtle">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-ink px-3 tabular-nums">{r.events.length}</TableCell>
+                      <TableCell className="text-ink px-3 tabular-nums">{r.eventCount.toLocaleString()}</TableCell>
                       <TableCell className={cn("px-3 tabular-nums", r.flaggedCount ? "text-risk-high font-semibold" : "text-ink")}>
                         {r.flaggedCount}
                       </TableCell>
-                      <TableCell className="text-ink px-3 tabular-nums">{r.anomalies.length}</TableCell>
+                      <TableCell className="text-ink px-3 tabular-nums">{r.anomalyCount}</TableCell>
                       <TableCell className="px-3">
                         <RoomAlertPill hasAlert={r.hasAlert} className="h-6 px-2.5 text-[12.5px]" />
                       </TableCell>

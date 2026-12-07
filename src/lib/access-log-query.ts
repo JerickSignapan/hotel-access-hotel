@@ -77,8 +77,9 @@ function csvCell(value: string | number) {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+export const accessLogCsvHeader = () => CSV_COLUMNS.map(([h]) => h).join(",");
+export const accessLogCsvRow = (l: AccessLogEntry) => CSV_COLUMNS.map(([, get]) => csvCell(get(l))).join(",");
+
 export function accessLogsToCsv(logs: AccessLogEntry[]) {
-  const header = CSV_COLUMNS.map(([h]) => h).join(",");
-  const rows = logs.map((l) => CSV_COLUMNS.map(([, get]) => csvCell(get(l))).join(","));
-  return [header, ...rows].join("\r\n");
+  return [accessLogCsvHeader(), ...logs.map(accessLogCsvRow)].join("\r\n");
 }

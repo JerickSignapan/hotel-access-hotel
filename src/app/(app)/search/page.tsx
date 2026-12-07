@@ -57,7 +57,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <Section title="Rooms" count={roomHits.length}>
               {roomHits.slice(0, LIMIT).map((r) => (
                 <Row key={r.room} href={`/rooms/${r.room}`} title={`Room ${r.room}`}>
-                  Floor {r.floor} · {r.events.length} door events · {r.anomalies.length} findings
+                  Floor {r.floor} · {r.eventCount.toLocaleString()} door events · {r.anomalyCount} findings
                   {r.currentGuest ? ` · Current guest: ${r.currentGuest}` : ""}
                 </Row>
               ))}

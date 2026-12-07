@@ -48,6 +48,7 @@ export function filterReservations(
     if (!q) return true;
     return (
       r.id.toLowerCase().includes(q) ||
+      (r.number ?? "").toLowerCase().includes(q) ||
       r.guest.toLowerCase().includes(q) ||
       r.rooms.some((room) => room.includes(q))
     );

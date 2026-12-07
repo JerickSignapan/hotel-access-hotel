@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, FileText, X } from "lucide-react";
+import { Eye, EyeOff, FilePlus2, FileText, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/shared/panel";
@@ -13,7 +13,7 @@ import { ValidationChecks } from "./validation-checks";
 export const reportCopy: Record<ImportKind, { title: string; description: string }> = {
   doorlock: {
     title: "Doorlock Access Report",
-    description: "Upload the Excel file containing hotel door access records.",
+    description: "Upload the doorlock export — one file for all rooms, or one file per room (select them all).",
   },
   reservation: {
     title: "Guest Reservation Report",
@@ -31,16 +31,20 @@ export function ReportUploadCard({
   state,
   canUpload,
   busy,
-  onFile,
+  onFiles,
+  onAddFiles,
   onRemove,
 }: {
   kind: ImportKind;
   state: UploadState;
   canUpload: boolean;
   busy: boolean;
-  onFile: (file: File) => void;
+  onFiles: (files: File[]) => void;
+  /** Doorlock: merge more files into what is already uploaded. */
+  onAddFiles: (files: File[]) => void;
   onRemove: () => void;
 }) {
+  const multiple = kind === "doorlock";
   const [showPreview, setShowPreview] = useState(false);
   const copy = reportCopy[kind];
   const report = state.phase === "done" ? state.report : null;
@@ -62,7 +66,7 @@ export function ReportUploadCard({
       <div className="mt-5">
         {state.phase === "empty" ? (
           canUpload ? (
-            <FileDropzone id={`upload-${kind}`} onFile={onFile} />
+            <FileDropzone id={`upload-${kind}`} onFiles={onFiles} multiple={multiple} />
           ) : (
             <p className="bg-surface-muted text-ink-soft rounded-lg px-4 py-6 text-center text-[13.5px]">
               No file uploaded yet.
@@ -84,7 +88,7 @@ export function ReportUploadCard({
           <p role="alert" className="bg-risk-high-soft text-risk-high rounded-lg px-4 py-3 text-[13.5px] font-medium">
             {report.error}
           </p>
-          {canUpload && <FileDropzone id={`replace-${kind}`} onFile={onFile} />}
+          {canUpload && <FileDropzone id={`replace-${kind}`} onFiles={onFiles} multiple={multiple} />}
         </div>
       )}
 
@@ -107,6 +111,26 @@ export function ReportUploadCard({
           </div>
 
           {showPreview && <DataPreview preview={report.preview} />}
+
+          {report.files && report.files.length > 1 && <FilesDisclosure files={report.files} />}
+
+          {multiple && canUpload && !busy && (
+            <label className="text-teal mt-4 flex cursor-pointer items-center gap-2 text-[13.5px] font-semibold hover:underline">
+              <FilePlus2 className="size-4" />
+              Add more doorlock files (other rooms or months)
+              <input
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                multiple
+                className="sr-only"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  if (files.length) onAddFiles(files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
 
           <ColumnsDisclosure columns={report.columnsUsed} />
           <p className="text-subtle mt-3 text-[12px]">
@@ -142,6 +166,9 @@ function StatusPill({ state }: { state: UploadState }) {
 }
 
 function fileExtension(name: string) {
+  // "4 doorlock files" (a multi-file upload) → "×4"
+  const many = /^(\d+) doorlock files$/.exec(name);
+  if (many) return `×${many[1]}`;
   return (name.split(".").pop() ?? "").toUpperCase().slice(0, 4);
 }
 
@@ -225,6 +252,45 @@ function DataPreview({ preview }: { preview: ImportReport["preview"] }) {
         First {preview.rows.length} rows after clean-up.
       </p>
     </div>
+  );
+}
+
+function FilesDisclosure({ files }: { files: NonNullable<ImportReport["files"]> }) {
+  const bad = files.filter((f) => f.status === "error").length;
+  return (
+    <details className="group border-hairline mt-4 border-t pt-3.5">
+      <summary className="text-ink flex cursor-pointer list-none items-center gap-2 text-[13.5px] font-semibold [&::-webkit-details-marker]:hidden">
+        <svg viewBox="0 0 8 8" className="size-2 transition-transform group-open:rotate-90" aria-hidden>
+          <path d="M1 0 L7 4 L1 8 Z" fill="currentColor" />
+        </svg>
+        Files in this upload ({files.length}
+        {bad ? `, ${bad} skipped` : ""})
+      </summary>
+      <div className="border-hairline scrollbar-thin mt-3 max-h-72 overflow-auto rounded-lg border">
+        <table className="w-full text-[12.5px]">
+          <thead className="bg-surface-muted text-ink-soft sticky top-0">
+            <tr>
+              <th className="px-3 py-2 text-left font-semibold">File</th>
+              <th className="px-3 py-2 text-left font-semibold">Rooms</th>
+              <th className="px-3 py-2 text-right font-semibold">New events</th>
+            </tr>
+          </thead>
+          <tbody>
+            {files.map((f) => (
+              <tr key={f.name} className="border-hairline border-t">
+                <td className="text-ink max-w-56 truncate px-3 py-2" title={f.name}>
+                  {f.name}
+                </td>
+                <td className={cn("px-3 py-2", f.status === "error" ? "text-risk-high" : "text-ink-soft")}>
+                  {f.status === "error" ? f.error : f.rooms.join(", ") || "—"}
+                </td>
+                <td className="text-ink px-3 py-2 text-right tabular-nums">{f.status === "error" ? "—" : f.added.toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 

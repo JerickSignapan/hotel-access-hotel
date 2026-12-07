@@ -9,10 +9,28 @@ import { cn } from "@/lib/utils";
 
 const th = "text-ink-soft bg-surface-muted sticky top-0 z-10 h-9.5 px-3 text-[12.5px] font-semibold";
 
-export function RoomHistoryTable({ events }: { events: AccessLogEntry[] }) {
+/** Newest events shown here; the rest are in Access Logs (a busy room has ~1,500 a year). */
+const SHOWN = 300;
+
+export function RoomHistoryTable({ events: all, room }: { events: AccessLogEntry[]; room: string }) {
+  // Flagged events always show, even when older than the newest SHOWN.
+  const newest = all.slice(0, SHOWN);
+  const olderFlagged = all.slice(SHOWN).filter((e) => e.audit === "flagged");
+  const events = [...newest, ...olderFlagged];
+  const hidden = all.length - events.length;
   return (
     <Panel className="overflow-hidden">
-      <h2 className="text-ink px-5 pt-5 pb-4 text-[16px] font-bold">Door access history</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-5 pb-4">
+        <h2 className="text-ink text-[16px] font-bold">Door access history</h2>
+        {hidden > 0 && (
+          <p className="text-subtle text-[12.5px]">
+            Newest {SHOWN.toLocaleString()} and every flagged event of {all.length.toLocaleString()} ·{" "}
+            <Link href={`/access-logs?q=${room}&sort=room`} className="text-teal font-semibold hover:underline">
+              All {all.length.toLocaleString()} in Access Logs
+            </Link>
+          </p>
+        )}
+      </div>
       <div className="border-hairline scrollbar-thin max-h-140 overflow-auto border-t">
         <table className="w-full min-w-160 text-[13.5px]">
           <TableHeader className="[&_tr]:border-hairline">

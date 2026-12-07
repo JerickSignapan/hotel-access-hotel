@@ -31,6 +31,30 @@ const LABEL: Record<Field, string> = {
 
 export type ImportedReservation = Omit<Reservation, "id"> & { number: string | null; roomTypes: string };
 
+/**
+ * Cloudbeds prints the report's filters in a footer row. A Booking Date filter drops
+ * every stay booked after that date (walk-ins, late bookings), so those rooms would
+ * look empty and every door opening there would be flagged.
+ */
+export function exportFilterChecks(filters: string | null): ValidationCheck[] {
+  if (!filters) return [];
+  const booking = /booking date[^A]*?(<=|<|>=|>)\s*(\d{4}-\d{2}-\d{2})/i.exec(filters);
+  const status = /reservation status\s+(?!all\b)([^A]+?)(?:\s+AND\b|$)/i.exec(filters);
+  const out: ValidationCheck[] = [];
+  if (booking) {
+    out.push({
+      label: "Export filter",
+      value: `Only bookings made ${booking[1].startsWith("<") ? "on or before" : "on or after"} ${booking[2]} — stays booked ${booking[1].startsWith("<") ? "later" : "earlier"} (walk-ins, late bookings) are missing. Export again with Booking Date set to All.`,
+      level: "warn",
+    });
+  }
+  if (status) {
+    out.push({ label: "Export filter", value: `Reservation Status limited to ${status[1].trim()} — export all statuses.`, level: "warn" });
+  }
+  if (!out.length) out.push({ label: "Export filters", value: "No filter that removes stays", level: "ok" });
+  return out;
+}
+
 export function parseStatus(value: unknown): ReservationStatus | null {
   const s = text(value).toLowerCase();
   if (!s) return null;
@@ -242,6 +266,7 @@ export function parseReservations(
       level: "ok",
     },
     { label: "Period covered", value: rangeLabel(from, to), level: "ok" },
+    ...exportFilterChecks(table.filters),
   ];
 
   return {

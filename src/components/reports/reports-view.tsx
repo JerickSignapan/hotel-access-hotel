@@ -14,6 +14,7 @@ import {
 } from "@/lib/report/report-model";
 import { recordExport } from "@/server/actions";
 import { dateOptions } from "@/lib/date-filter";
+import { loadReportLogs } from "@/server/report-actions";
 import { ExportScopeCard } from "./export-scope-card";
 import { RecentExportsCard, type ExportRecord } from "./recent-exports-card";
 import { ExcelReportCard, PdfReportCard } from "./report-cards";
@@ -70,7 +71,14 @@ export function ReportsView({
     setErrors((e) => ({ ...e, [kind]: null }));
     try {
       const generatedAt = nowLocal();
-      const model = buildReportModel(source, scope, { generatedAt, generatedBy: userShortName });
+      // Door events are fetched now, scoped on the server, instead of with the page.
+      const scopedRooms = [...new Set(preview.anomalies.map((a) => a.room))];
+      const logs = await loadReportLogs(scope, scopedRooms);
+      if (!logs.ok) {
+        setErrors((e) => ({ ...e, [kind]: logs.error }));
+        return;
+      }
+      const model = buildReportModel({ ...source, logs: logs.data }, scope, { generatedAt, generatedBy: userShortName });
       const ordered = excelSheets.map((s) => s.key).filter((k) => sheets.has(k));
       const blob = kind === "xlsx" ? await buildExcelReport(model, ordered) : await buildPdfReport(model);
       const slug = scopeSlug(scope);

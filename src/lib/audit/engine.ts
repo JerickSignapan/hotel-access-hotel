@@ -120,6 +120,7 @@ type Context =
   | { kind: "occupied"; stay: EngineReservation }
   | { kind: "vacant" }
   | { kind: "emergency" }
+  | { kind: "card-in-vacant"; stay: EngineReservation | null }
   | { kind: "unknown-holder" }
   | { kind: "review" }
   | { kind: "repeated"; count: number };
@@ -255,6 +256,18 @@ export function runEngine(
         return guestCheck(e) ?? { audit: "normal" };
       case "require-reason":
         return { category: "Staff Access Audit", risk: "medium", context: { kind: "emergency" }, key: `reason:${e.cardType}` };
+      case "flag-if-vacant": {
+        // Fine while a guest is staying (service, lock-outs); a room with no guest is checked.
+        if (stayAt(e.room, e.openTime)) return { audit: okAudit };
+        const t = toMin(e.openTime);
+        const past = (staysByRoom.get(e.room) ?? []).filter((s) => toMin(s.checkOut) < t);
+        return {
+          category: "Staff Access Audit",
+          risk: isUnusual(e.openTime) ? "high" : "medium",
+          context: { kind: "card-in-vacant", stay: past.at(-1) ?? null },
+          key: `vacant-card:${e.cardType}`,
+        };
+      }
       case "authorised-log":
       case "review-unknown": {
         if (!known) {
@@ -330,6 +343,8 @@ export function runEngine(
       open.set(gk, ng);
     }
   }
+  // Repeated entries with a staff card into a room with no guest (3+ in one finding) are high risk.
+  for (const g of groups) if (g.flag.context.kind === "card-in-vacant" && g.events.length >= 3) g.risk = "high";
   groups.sort(
     (a, b) => RISK_ORDER[b.risk] - RISK_ORDER[a.risk] || b.events[0].openTime.localeCompare(a.events[0].openTime)
   );
@@ -570,6 +585,18 @@ function describe(
       explanation = `An EMERGENCY card opened Room ${room} ${times(n)} ${span}. Settings require a logged reason for emergency cards, and the doorlock export has no reason field, so this use needs to be matched to an incident log.`;
       recs = ["Match this use to the security or front-desk incident log.", "Add the reason as an investigation note."];
       break;
+    case "card-in-vacant": {
+      reservationStatus = "Vacant (no reservation)";
+      const lastStay = ctx.stay ? ` The last guest checked out on ${formatLongDateTime(ctx.stay.checkOut)}.` : "";
+      short = `${cardTypes.join("/")} card opened a room with no guest ${times(n)}.`;
+      explanation = `Room ${room} was opened ${times(n)} ${span} with a ${card} held by ${holder}, while no guest was registered in the room.${lastStay} Settings flag this card type only when the room has no guest, so these entries need a reason (maintenance, inspection, set-up).`;
+      recs = [
+        `Ask ${holder} why the room was entered${n > 1 ? " repeatedly" : ""}.`,
+        "Match the times to a maintenance, inspection or housekeeping log.",
+        `Review corridor CCTV for Floor ${first.floor} if no reason is found.`,
+      ];
+      break;
+    }
     case "unknown-holder": {
       const raw = [...new Set(evs.map((e) => e.holderRaw || "(blank)"))].slice(0, 3).join(", ");
       reservationStatus = "—";

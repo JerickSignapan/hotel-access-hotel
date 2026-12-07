@@ -1,12 +1,24 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import { MongoBulkWriteError } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 
 import { can } from "@/lib/auth/roles";
 import { formatDateInZone, localIsoInZone } from "@/lib/format";
 import { parseDoorlock } from "@/lib/import/doorlock";
-import { overlapOf, rangeLabel, sizeLabel, type ImportKind, type ImportReport } from "@/lib/import/report";
+import {
+  overlapOf,
+  plural,
+  rangeLabel,
+  sizeLabel,
+  sortRooms,
+  type ImportedFile,
+  type ImportKind,
+  type ImportReport,
+} from "@/lib/import/report";
+import type { ValidationCheck } from "@/lib/types";
 import { parseReservations } from "@/lib/import/reservations";
 import { ImportError } from "@/lib/import/sheet";
 import type { ActionResult } from "./actions";
@@ -75,6 +87,87 @@ async function clearRows(auditId: string, kind: ImportKind) {
   else await reservations.deleteMany({ auditId });
 }
 
+/** Stable id for a door event, so the same event in two files is stored once. */
+function eventId(auditId: string, e: Omit<AccessEventDoc, "_id" | "auditId">) {
+  const key = [e.room, e.cardType, e.holderRaw ?? e.holder, e.openWay, e.openTime].join("|");
+  return `${auditId}:E${createHash("sha1").update(key).digest("hex").slice(0, 20)}`;
+}
+
+/** Insert, skipping ids already there; returns how many were new. */
+async function insertNew(docs: AccessEventDoc[]) {
+  const { accessEvents } = await collections();
+  let added = 0;
+  for (let i = 0; i < docs.length; i += CHUNK) {
+    const chunk = docs.slice(i, i + CHUNK);
+    try {
+      added += (await accessEvents.insertMany(chunk, { ordered: false })).insertedCount;
+    } catch (err) {
+      if (!(err instanceof MongoBulkWriteError)) throw err;
+      const errors = Array.isArray(err.writeErrors) ? err.writeErrors : [err.writeErrors];
+      if (errors.some((w) => w.code !== 11000)) throw err;
+      added += err.insertedCount;
+    }
+  }
+  return added;
+}
+
+/** Summary of all doorlock files in the draft, from what is stored. */
+async function combinedDoorlockReport(
+  auditId: string,
+  files: ImportedFile[],
+  base: ImportReport,
+  crossFileDuplicates: number
+): Promise<ImportReport> {
+  const { accessEvents } = await collections();
+  const [count, rooms, first, last] = await Promise.all([
+    accessEvents.countDocuments({ auditId }),
+    accessEvents.distinct("room", { auditId }),
+    accessEvents.findOne({ auditId }, { sort: { openTime: 1 }, projection: { openTime: 1 } }),
+    accessEvents.findOne({ auditId }, { sort: { openTime: -1 }, projection: { openTime: 1 } }),
+  ]);
+  const ok = files.filter((f) => f.status === "ready");
+  const bad = files.filter((f) => f.status === "error");
+  const sorted = sortRooms(rooms as string[]);
+  const range = first && last ? { from: first.openTime.slice(0, 10), to: last.openTime.slice(0, 10) } : null;
+  const roomList = sorted.length > 12 ? `${sorted.slice(0, 12).join(", ")} … ${sorted.at(-1)}` : sorted.join(", ");
+  const checks: ValidationCheck[] = [
+    {
+      label: "Files uploaded",
+      value: `${plural(files.length, "file")} · ${ok.length} usable${bad.length ? ` · ${bad.length} could not be read` : ""}`,
+      level: bad.length ? "warn" : "ok",
+    },
+    { label: "Door events", value: count.toLocaleString(), level: count ? "ok" : "error" },
+    { label: "Rooms covered", value: `${plural(sorted.length, "room")}${sorted.length ? `: ${roomList}` : ""}`, level: "ok" },
+    {
+      label: "Duplicate records",
+      value: crossFileDuplicates ? `${plural(crossFileDuplicates, "event")} in more than one file — kept once` : "None across files",
+      level: "ok",
+    },
+    ...bad.slice(0, 5).map((f) => ({ label: `Skipped: ${f.name}`, value: f.error ?? "Could not be read", level: "warn" as const })),
+    ...(range ? [{ label: "Period covered", value: rangeLabel(range.from, range.to), level: "ok" as const }] : []),
+  ];
+  const bytes = files.reduce((s, f) => s + f.bytes, 0);
+  return {
+    ...base,
+    kind: "doorlock",
+    status: count ? "ready" : "error",
+    error: count ? null : (bad[0]?.error ?? "No usable door events were found in these files."),
+    fileName: files.length === 1 ? files[0].name : `${files.length} doorlock files`,
+    sizeLabel: sizeLabel(bytes),
+    checks,
+    rowsKept: count,
+    range,
+    rooms: sorted,
+    files,
+    crossFileDuplicates,
+  };
+}
+
+/**
+ * Upload one report file into the draft audit.
+ * Doorlock exports can come one file per room: send each with mode "append" after the
+ * first ("replace") and they are merged, with events that appear in two files kept once.
+ */
 export async function uploadReport(
   form: FormData
 ): Promise<ActionResult<{ auditId: string; report: ImportReport }>> {
@@ -83,11 +176,13 @@ export async function uploadReport(
 
   const kind = form.get("kind");
   const file = form.get("file");
+  const append = form.get("mode") === "append";
   if (kind !== "doorlock" && kind !== "reservation") return { ok: false, error: "Unknown report type." };
+  if (append && kind !== "doorlock") return { ok: false, error: "Only doorlock reports can be combined from several files." };
   if (!(file instanceof File)) return { ok: false, error: "Choose a file to upload." };
-  if (!ALLOWED.test(file.name)) return { ok: false, error: "Upload an Excel (.xlsx, .xls) or CSV file." };
-  if (file.size === 0) return { ok: false, error: "That file is empty." };
-  if (file.size > MAX_BYTES) return { ok: false, error: "Files must be 25 MB or smaller." };
+  if (!ALLOWED.test(file.name)) return { ok: false, error: `${file.name}: upload an Excel (.xlsx, .xls) or CSV file.` };
+  if (file.size === 0) return { ok: false, error: `${file.name} is empty.` };
+  if (file.size > MAX_BYTES) return { ok: false, error: `${file.name}: files must be 25 MB or smaller.` };
 
   const settings = await getSettings();
   const data = new Uint8Array(await file.arrayBuffer());
@@ -118,7 +213,7 @@ export async function uploadReport(
     };
   }
 
-  const report: ImportReport = {
+  let report: ImportReport = {
     ...parsed.report,
     fileName: file.name.slice(0, 200),
     sizeLabel: sizeLabel(file.size),
@@ -127,26 +222,43 @@ export async function uploadReport(
   };
 
   const draft = await getOrCreateDraft(user.name, settings.timezone);
-  await clearRows(draft._id, kind);
+  const previous = append ? draft.uploads?.doorlock : undefined;
+  if (!previous) await clearRows(draft._id, kind);
 
-  if (report.status === "ready") {
-    const { accessEvents, reservations } = await collections();
-    if (kind === "doorlock") {
-      const docs = (parsed.rows as Omit<AccessEventDoc, "_id" | "auditId">[]).map((e, i) => ({
-        ...e,
-        _id: `${draft._id}:E${i + 1}`,
-        auditId: draft._id,
-      }));
-      for (let i = 0; i < docs.length; i += CHUNK) await accessEvents.insertMany(docs.slice(i, i + CHUNK), { ordered: false });
+  const { reservations } = await collections();
+  if (kind === "doorlock") {
+    const docs = (parsed.rows as Omit<AccessEventDoc, "_id" | "auditId">[]).map((e) => ({
+      ...e,
+      _id: eventId(draft._id, e),
+      auditId: draft._id,
+    }));
+    const added = report.status === "ready" ? await insertNew(docs) : 0;
+    const entry: ImportedFile = {
+      name: report.fileName,
+      bytes: file.size,
+      status: report.status,
+      error: report.error,
+      added,
+      rooms: report.rooms,
+      range: report.range,
+    };
+    if (previous) {
+      // Same file name uploaded again replaces its entry; its events were already de-duplicated.
+      const files = [...(previous.files ?? [fileEntryOf(previous)]).filter((f) => f.name !== entry.name), entry];
+      const dupes = (previous.crossFileDuplicates ?? 0) + (report.status === "ready" ? docs.length - added : 0);
+      const base = previous.status === "ready" ? previous : report;
+      report = await combinedDoorlockReport(draft._id, files, { ...base, uploadedAt: report.uploadedAt, uploadedBy: user.name, columnsUsed: [...new Set([...previous.columnsUsed, ...report.columnsUsed])] }, dupes);
     } else {
-      const docs = (parsed.rows as Omit<ReservationDoc, "_id" | "auditId" | "seq">[]).map((r, i) => ({
-        ...r,
-        _id: `${draft._id}:R${i + 1}`,
-        auditId: draft._id,
-        seq: i,
-      }));
-      for (let i = 0; i < docs.length; i += CHUNK) await reservations.insertMany(docs.slice(i, i + CHUNK), { ordered: false });
+      report = { ...report, files: [entry], crossFileDuplicates: 0 };
     }
+  } else if (report.status === "ready") {
+    const docs = (parsed.rows as Omit<ReservationDoc, "_id" | "auditId" | "seq">[]).map((r, i) => ({
+      ...r,
+      _id: `${draft._id}:R${i + 1}`,
+      auditId: draft._id,
+      seq: i,
+    }));
+    for (let i = 0; i < docs.length; i += CHUNK) await reservations.insertMany(docs.slice(i, i + CHUNK), { ordered: false });
   }
 
   const { auditRuns } = await collections();
@@ -165,6 +277,11 @@ export async function uploadReport(
 
   revalidatePath("/upload");
   return { ok: true, data: { auditId: draft._id, report } };
+}
+
+/** A report saved before multi-file uploads existed, as one file entry. */
+function fileEntryOf(r: ImportReport): ImportedFile {
+  return { name: r.fileName, bytes: 0, status: r.status, error: r.error, added: r.rowsKept, rooms: r.rooms, range: r.range };
 }
 
 export async function removeReport(kind: ImportKind): Promise<ActionResult> {

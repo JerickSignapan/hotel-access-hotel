@@ -14,13 +14,16 @@ export interface RoomSummary {
   community: string;
   reservations: Reservation[];
   currentGuest: string | null;
-  /** Newest first. */
+  /** Newest first. Empty in room lists (only the count is sent); filled on a room's page. */
   events: AccessLogEntry[];
+  eventCount: number;
   perDay: { label: string; count: number }[];
   flaggedCount: number;
   cardTypes: CardType[];
   holders: string[];
+  /** Empty in room lists (only the counts are sent); filled on a room's page. */
   anomalies: Anomaly[];
+  anomalyCount: number;
   openAnomalies: number;
   hasAlert: boolean;
 }
@@ -66,6 +69,7 @@ export function buildRoomSummary(
     reservations: roomReservations,
     currentGuest: roomReservations.find((r) => r.status === "Checked In")?.guest ?? null,
     events,
+    eventCount: events.length,
     perDay: context.days.map((day) => ({
       label: shortDay(day),
       count: events.filter((e) => e.openTime.startsWith(day)).length,
@@ -74,6 +78,7 @@ export function buildRoomSummary(
     cardTypes: CARD_ORDER.filter((t) => events.some((e) => e.cardType === t)),
     holders: [...new Set([...events].reverse().map((e) => e.holder))],
     anomalies: roomAnomalies,
+    anomalyCount: roomAnomalies.length,
     openAnomalies,
     hasAlert: openAnomalies > 0,
   };

@@ -82,12 +82,26 @@ describe("detection engine", () => {
     const nightOccupied = ev("204", "2026-08-03T03:00:00", "MASTER", "HOUSEKEEPING", "staff");
     const unknown = ev("206", "2026-08-03T10:05:00", "AUTH", "(blank)", "unknown");
     const emergency = ev("206", "2026-08-03T10:10:00", "EMERGENCY", "SECURITY DESK", "staff");
-    const { verdict, finding } = run([day, nightOccupied, unknown, emergency]);
+    const settings = { ...defaultSettings, cardRules: { ...defaultSettings.cardRules, EMERGENCY: "require-reason" as const } };
+    const { verdict, finding } = run([day, nightOccupied, unknown, emergency], settings);
     assert.equal(verdict(day)?.audit, "staff-normal");
     assert.equal(finding(nightOccupied)?.category, "Unusual Time Access");
     assert.equal(finding(nightOccupied)?.risk, "medium");
     assert.equal(finding(unknown)?.category, "Unknown / Incomplete Record");
     assert.equal(finding(emergency)?.category, "Staff Access Audit");
+  });
+
+  it("emergency card: logged while a guest stays, flagged in a room with no guest, high when repeated", () => {
+    const occupied = ev("204", "2026-08-03T10:00:00", "EMERGENCY", "admin@hotel.test", "staff");
+    const vacant = ["10:00", "10:20", "10:40"].map((t) => ev("206", `2026-08-03T${t}:00`, "EMERGENCY", "admin@hotel.test", "staff"));
+    const once = ev("205", "2026-08-02T15:00:00", "EMERGENCY", "admin@hotel.test", "staff");
+    const { verdict, finding } = run([occupied, ...vacant, once]);
+    assert.equal(verdict(occupied)?.audit, "staff-normal");
+    assert.equal(finding(vacant[0])?.category, "Staff Access Audit");
+    assert.equal(finding(vacant[0])?.evidenceCount, 3);
+    assert.equal(finding(vacant[0])?.risk, "high");
+    assert.equal(finding(once)?.risk, "medium");
+    assert.equal(finding(once)?.reservationStatus, "Vacant (no reservation)");
   });
 
   it("flags repeated openings at the threshold", () => {
