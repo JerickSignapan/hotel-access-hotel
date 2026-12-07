@@ -189,6 +189,8 @@ function sanitizeSettings(input: unknown): AppSettings | null {
     standardCheckIn: time(s.standardCheckIn),
     standardCheckout: time(s.standardCheckout),
     graceMinutes: int(s.graceMinutes),
+    earlyArrivalHours: s.earlyArrivalHours === undefined ? defaultSettings.earlyArrivalHours : int(s.earlyArrivalHours),
+    postCheckoutHighHours: s.postCheckoutHighHours === undefined ? defaultSettings.postCheckoutHighHours : int(s.postCheckoutHighHours),
     unusualFrom: time(s.unusualFrom),
     unusualTo: time(s.unusualTo),
     repeatThreshold: int(s.repeatThreshold),

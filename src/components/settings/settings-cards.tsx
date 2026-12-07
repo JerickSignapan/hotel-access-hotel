@@ -200,6 +200,26 @@ export function AuditRulesCard({
             error={errors.graceMinutes}
           />
         </Field>
+        <Field id="postCheckoutHighHours" label="Post-checkout high risk after (hours)" error={errors.postCheckoutHighHours}>
+          <NumberInput
+            id="postCheckoutHighHours"
+            min={0}
+            max={24}
+            value={value.postCheckoutHighHours}
+            onChange={(v) => onChange({ postCheckoutHighHours: v })}
+            error={errors.postCheckoutHighHours}
+          />
+        </Field>
+        <Field id="earlyArrivalHours" label="Early arrival allowance (hours before check-in day)" error={errors.earlyArrivalHours}>
+          <NumberInput
+            id="earlyArrivalHours"
+            min={0}
+            max={24}
+            value={value.earlyArrivalHours}
+            onChange={(v) => onChange({ earlyArrivalHours: v })}
+            error={errors.earlyArrivalHours}
+          />
+        </Field>
         <Field id="unusualFrom" label="Unusual hours from" error={errors.unusualFrom}>
           <input
             id="unusualFrom"

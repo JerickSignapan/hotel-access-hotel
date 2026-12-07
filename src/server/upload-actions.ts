@@ -195,10 +195,11 @@ export async function uploadReport(
       const r = parseDoorlock(data, settings.authorisedHolders);
       parsed = { report: r.report, rows: r.events };
     } else {
-      const r = parseReservations(data, {
-        checkIn: settings.standardCheckIn,
-        checkOut: settings.standardCheckout,
-      });
+      const r = parseReservations(
+        data,
+        { checkIn: settings.standardCheckIn, checkOut: settings.standardCheckout },
+        localIsoInZone(new Date(), settings.timezone).slice(0, 10)
+      );
       parsed = { report: r.report, rows: r.reservations };
     }
   } catch (err) {

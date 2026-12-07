@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { SegmentedControl } from "@/components/shared/segmented-control";
@@ -8,6 +9,7 @@ import { setAnomalyStatus } from "@/server/actions";
 import { FindingCard } from "./finding-card";
 
 type Filter = "all" | RiskLevel;
+const PAGE = 30;
 
 export function FindingsList({
   initialFindings,
@@ -29,7 +31,11 @@ export function FindingsList({
     { value: "low", label: `Low (${count("low")})` },
   ];
 
-  const visible = filter === "all" ? findings : findings.filter((f) => f.risk === filter);
+  // A year of data gives thousands of findings: render them a batch at a time.
+  const [shown, setShown] = useState(PAGE);
+  const matching = filter === "all" ? findings : findings.filter((f) => f.risk === filter);
+  const visible = matching.slice(0, shown);
+  const remaining = matching.length - visible.length;
 
   function setStatus(id: string, status: ReviewStatus) {
     const previous = findings.find((f) => f.id === id)?.status;
@@ -53,7 +59,10 @@ export function FindingsList({
           aria-label="Filter findings by risk"
           options={options}
           value={filter}
-          onChange={setFilter}
+          onChange={(v) => {
+            setFilter(v);
+            setShown(PAGE);
+          }}
         />
       </div>
       {error && (
@@ -73,6 +82,24 @@ export function FindingsList({
           />
         ))}
       </div>
+
+      {remaining > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-[13px]">
+          <button
+            type="button"
+            onClick={() => setShown((n) => n + PAGE)}
+            className="border-border text-ink hover:bg-surface-muted rounded-lg border bg-white px-4 py-2 font-semibold"
+          >
+            Show {Math.min(PAGE, remaining)} more
+          </button>
+          <span className="text-ink-soft">
+            {visible.length.toLocaleString("en-US")} of {matching.length.toLocaleString("en-US")} shown ·{" "}
+            <Link href="/anomalies" className="text-primary font-semibold hover:underline">
+              Search and filter all findings in Anomaly Reports
+            </Link>
+          </span>
+        </div>
+      )}
     </section>
   );
 }

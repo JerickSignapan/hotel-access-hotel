@@ -192,31 +192,39 @@ export function runEngine(
   const authorised = new Set(settings.authorisedHolders.map((h) => h.toUpperCase()));
 
   const matchedStays = new Set<string>();
-  const stayAt = (room: string, iso: string) => {
+  // Stay bounds in minutes, computed once (a year has thousands of stays).
+  const span = new Map<string, { start: number; end: number }>();
+  for (const r of input.reservations) {
+    // Reports often have dates only: arriving any time on the check-in day counts as the stay.
+    span.set(r.id, { start: Math.min(toMin(r.checkIn), toMin(`${dateOf(r.checkIn)}T00:00`)), end: toMin(r.checkOut) });
+  }
+  const early = (settings.earlyArrivalHours ?? 0) * 60;
+  const highAfter = (settings.postCheckoutHighHours ?? 2) * 60;
+  /** The stay covering this moment; `allowEarly` = guest cards may open the room before the check-in day. */
+  const stayAt = (room: string, iso: string, allowEarly = false) => {
     const t = toMin(iso);
     return (staysByRoom.get(room) ?? []).find((s) => {
-      // Reports often have dates only: arriving any time on the check-in day counts as the stay.
-      const start = Math.min(toMin(s.checkIn), toMin(`${dateOf(s.checkIn)}T00:00`));
-      return t >= start && t <= toMin(s.checkOut) + grace;
+      const b = span.get(s.id)!;
+      return t >= b.start - (allowEarly ? early : 0) && t <= b.end + grace;
     });
   };
 
   function guestCheck(e: EngineEvent): Flag | null {
     const t = toMin(e.openTime);
-    const stay = stayAt(e.room, e.openTime);
+    const stay = stayAt(e.room, e.openTime, true);
     if (stay) {
       matchedStays.add(stay.id);
       return null;
     }
     const night = isUnusual(e.openTime);
-    const past = (staysByRoom.get(e.room) ?? []).filter((s) => toMin(s.checkOut) < t);
+    const past = (staysByRoom.get(e.room) ?? []).filter((s) => span.get(s.id)!.end < t);
     const last = past[past.length - 1];
     if (last) {
       const after = t - toMin(last.checkOut);
       if (after <= POST_CHECKOUT_WINDOW) {
         return {
           category: "Post-Checkout Access",
-          risk: after > 120 || night ? "high" : "medium",
+          risk: after > highAfter || night ? "high" : "medium",
           context: { kind: "post-checkout", stay: last, minutesAfter: after },
           key: `post:${last.id}`,
         };
@@ -303,7 +311,11 @@ export function runEngine(
 
   /* 2. Repeated access: too many openings of one room in a short window. */
   const byRoom = new Map<string, EngineEvent[]>();
-  events.forEach((e) => byRoom.set(e.room, [...(byRoom.get(e.room) ?? []), e]));
+  for (const e of events) {
+    const list = byRoom.get(e.room);
+    if (list) list.push(e);
+    else byRoom.set(e.room, [e]);
+  }
   for (const [, list] of byRoom) {
     let start = 0;
     for (let end = 0; end < list.length; end++) {
@@ -374,7 +386,7 @@ export function runEngine(
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const lastDays = days.slice(-7);
   const perDay = (pick: (date: string) => number) => lastDays.map(pick);
-  const firstDay = (a: (typeof anomalies)[number]) => dateOf(groups[anomalies.indexOf(a)].events[0].openTime);
+  const firstDay = (a: (typeof anomalies)[number]) => dateOf(a.accessAtIso ?? "");
 
   const hourlyByDay: Record<string, number[]> = {};
   for (const d of lastDays) hourlyByDay[dayLabel(d)] = Array(24).fill(0);

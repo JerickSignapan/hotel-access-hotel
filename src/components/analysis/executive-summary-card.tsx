@@ -94,7 +94,7 @@ export function ExecutiveSummaryCard({
       {running && (
         <p className="mt-3 flex items-center gap-2 text-[12.5px] text-[#9fe3d8]" aria-live="polite">
           <RefreshCw className="size-3.5 animate-spin" />
-          AI is writing explanations{ai.total ? ` (${ai.done} of ${ai.total})` : ""}… the first one can take about a minute.
+          AI is writing explanations{ai.total ? ` (${ai.done.toLocaleString("en-US")} of ${ai.total.toLocaleString("en-US")} steps, summary included)` : ""}… the first one can take about a minute.
         </p>
       )}
       {ai?.status === "failed" && (

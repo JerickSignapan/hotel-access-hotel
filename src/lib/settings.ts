@@ -38,6 +38,10 @@ export interface AppSettings {
   /** "HH:MM", 24-hour. */
   standardCheckout: string;
   graceMinutes: number;
+  /** Guest card use this many hours before the check-in day still counts as the stay (late-night / early arrivals). */
+  earlyArrivalHours: number;
+  /** Post-checkout access later than this is high risk (earlier is medium). */
+  postCheckoutHighHours: number;
   unusualFrom: string;
   unusualTo: string;
   repeatThreshold: number;
@@ -62,6 +66,8 @@ export const defaultSettings: AppSettings = {
   standardCheckIn: "14:00",
   standardCheckout: "11:00",
   graceMinutes: 30,
+  earlyArrivalHours: 12,
+  postCheckoutHighHours: 6,
   unusualFrom: "00:00",
   unusualTo: "05:00",
   repeatThreshold: 8,
@@ -93,6 +99,10 @@ export function validateSettings(s: AppSettings): SettingsErrors {
   if (!s.standardCheckout) e.standardCheckout = "Enter a checkout time.";
   if (!Number.isInteger(s.graceMinutes) || s.graceMinutes < 0 || s.graceMinutes > 240)
     e.graceMinutes = "Use 0–240 minutes.";
+  if (!Number.isInteger(s.earlyArrivalHours) || s.earlyArrivalHours < 0 || s.earlyArrivalHours > 24)
+    e.earlyArrivalHours = "Use 0–24 hours.";
+  if (!Number.isInteger(s.postCheckoutHighHours) || s.postCheckoutHighHours < 0 || s.postCheckoutHighHours > 24)
+    e.postCheckoutHighHours = "Use 0–24 hours.";
   if (!s.unusualFrom) e.unusualFrom = "Enter a start time.";
   if (!s.unusualTo) e.unusualTo = "Enter an end time.";
   else if (s.unusualFrom && s.unusualFrom === s.unusualTo)

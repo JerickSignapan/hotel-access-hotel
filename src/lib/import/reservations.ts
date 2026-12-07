@@ -1,11 +1,11 @@
 import type { Reservation, ReservationStatus, ValidationCheck } from "@/lib/types";
 import { plural, rangeLabel, sortRooms, type ImportReport } from "./report";
-import { cell, HeaderNotFound, mostCommon, parseDateTime, readTable, text, type SheetRow } from "./sheet";
+import { cell, HeaderNotFound, mostCommon, parseDateTime, readTable, slashDatesDayFirst, text, type SheetRow } from "./sheet";
 
 /** Logical fields and the column names different PMS exports use for them. */
 const FIELDS = {
   number: ["Reservation Number", "Reservation No.", "Reservation ID", "Confirmation Number", "Booking ID"],
-  guest: ["Primary Guest Full Name", "Guest Name", "Guest Full Name", "Guest"],
+  guest: ["Primary Guest Full Name", "Guest Name", "Guest Full Name", "Guest", "Name"],
   status: ["Reservation Status", "Status"],
   rooms: ["Room Numbers", "Room Number", "Room No.", "Room"],
   roomTypes: ["Room Types", "Room Type"],
@@ -16,7 +16,8 @@ const FIELDS = {
 } as const;
 
 type Field = keyof typeof FIELDS;
-const REQUIRED: Field[] = ["status", "rooms", "checkIn", "checkOut"];
+// Status is optional: some exports (Cloudbeds guest list) have no status column.
+const REQUIRED: Field[] = ["rooms", "checkIn", "checkOut"];
 const LABEL: Record<Field, string> = {
   number: "Reservation Number",
   guest: "Guest Name",
@@ -81,7 +82,9 @@ export interface ReservationResult {
 
 export function parseReservations(
   data: ArrayBuffer | Uint8Array,
-  times: { checkIn: string; checkOut: string }
+  times: { checkIn: string; checkOut: string },
+  /** Local "today" ("YYYY-MM-DD"), to give stays a status when the export has none. */
+  today: string = new Date().toISOString().slice(0, 10)
 ): ReservationResult {
   const all = Object.values(FIELDS).flat();
   let table;
@@ -106,6 +109,8 @@ export function parseReservations(
   }
 
   const get = (row: SheetRow, f: Field) => (column[f] ? cell(row, column[f]!) : null);
+  const hasStatus = Boolean(column.status);
+  const dayFirst = slashDatesDayFirst(table.rows.flatMap((r) => [get(r, "checkIn"), get(r, "checkOut")]));
 
   let missingFields = 0;
   let badDates = 0;
@@ -127,25 +132,33 @@ export function parseReservations(
     const statusCell = get(row, "status");
     const inCell = get(row, "checkIn");
     const outCell = get(row, "checkOut");
-    if (!text(statusCell) || !text(inCell) || !text(outCell)) {
+    if ((hasStatus && !text(statusCell)) || !text(inCell) || !text(outCell)) {
       missingFields++;
       continue;
     }
-    const status = parseStatus(statusCell);
-    if (!status) {
+    let status = hasStatus ? parseStatus(statusCell) : null;
+    if (hasStatus && !status) {
       unknownStatus++;
       continue;
     }
-    const inDate = parseDateTime(inCell);
-    const outDate = parseDateTime(outCell);
+    const inDate = parseDateTime(inCell, { dayFirst });
+    const outDate = parseDateTime(outCell, { dayFirst });
     if (!inDate || !outDate) {
       badDates++;
       continue;
     }
     formats.push(inDate.format);
 
+    if (!status) {
+      // No status column: work it out from the dates (a stay that ended is checked out).
+      status = outDate.iso.slice(0, 10) < today ? "Checked Out" : inDate.iso.slice(0, 10) <= today ? "Checked In" : "Reserved";
+    }
     const rooms = splitRooms(get(row, "rooms"));
     if (!rooms.length) {
+      if (!hasStatus) {
+        unassigned++;
+        continue;
+      }
       // Cancelled / no-show bookings often never got a room.
       if (status === "Cancelled" || status === "No Show") unassigned++;
       else missingFields++;
@@ -235,7 +248,7 @@ export function parseReservations(
     },
     {
       label: "Room number parsing",
-      value: `${plural(roomsFound, "room")} from ${plural(kept, "row")}${multiRoomRows ? " (multi-room split)" : ""}${unassigned ? ` · ${unassigned} cancelled/no-show without a room` : ""}`,
+      value: `${plural(roomsFound, "room")} from ${plural(kept, "row")}${multiRoomRows ? " (multi-room split)" : ""}${unassigned ? ` · ${unassigned} ${hasStatus ? "cancelled/no-show" : "booking(s)"} without a room` : ""}`,
       level: "ok",
     },
     {
@@ -262,8 +275,10 @@ export function parseReservations(
     },
     {
       label: "Statuses",
-      value: [...statusCount.entries()].map(([s, n]) => `${n} ${s.toLowerCase()}`).join(" · "),
-      level: "ok",
+      value: hasStatus
+        ? [...statusCount.entries()].map(([s, n]) => `${n} ${s.toLowerCase()}`).join(" · ")
+        : `No status column — ${plural(kept, "stay")} treated as booked (status from the dates); cancelled or no-show bookings can't be told apart`,
+      level: hasStatus ? "ok" : "warn",
     },
     { label: "Period covered", value: rangeLabel(from, to), level: "ok" },
     ...exportFilterChecks(table.filters),

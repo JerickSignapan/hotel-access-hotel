@@ -131,7 +131,11 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
  * Accepts Date cells and the text formats seen in hotel exports:
  * "2026-08-23 00:52:34", "12/03/2026 23:56", "12/3/2026 11:56 PM", "03-Dec-2026".
  */
-export function parseDateTime(value: unknown): { iso: string; format: string } | null {
+export function parseDateTime(
+  value: unknown,
+  /** Slash dates are day-first ("04/12/2026" = 4 Dec), as some exports write them. */
+  opts: { dayFirst?: boolean } = {}
+): { iso: string; format: string } | null {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
     const d = value;
     return {
@@ -149,10 +153,12 @@ export function parseDateTime(value: unknown): { iso: string; format: string } |
   }
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i.exec(s);
   if (m) {
-    const [, mo, d, y, h = "0", mi = "0", se = "0", ap] = m;
+    const [, a, b, y, h = "0", mi = "0", se = "0", ap] = m;
+    const [mo, d] = opts.dayFirst ? [b, a] : [a, b];
     let hour = +h;
     if (ap) hour = (hour % 12) + (ap.toUpperCase() === "PM" ? 12 : 0);
-    return build(+y, +mo, +d, hour, +mi, +se, m[4] ? "MM/DD/YYYY hh:mm" : "MM/DD/YYYY");
+    const shape = opts.dayFirst ? "DD/MM/YYYY" : "MM/DD/YYYY";
+    return build(+y, +mo, +d, hour, +mi, +se, m[4] ? `${shape} hh:mm` : shape);
   }
   m = /^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(s);
   if (m) {
@@ -168,6 +174,22 @@ function build(y: number, mo: number, d: number, h: number, mi: number, s: numbe
     dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d && h < 24 && mi < 60 && s < 60;
   if (!valid || y < 2000 || y > 2100) return null;
   return { iso: `${y}-${pad(mo)}-${pad(d)}T${pad(h)}:${pad(mi)}:${pad(s)}`, format };
+}
+
+/**
+ * Whether slash dates in these values are day-first: true when some first part is over 12
+ * and no second part is (e.g. "25/12/2026"); US month-first otherwise.
+ */
+export function slashDatesDayFirst(values: unknown[]) {
+  let first = 0;
+  let second = 0;
+  for (const v of values) {
+    const m = /^(\d{1,2})\/(\d{1,2})\/\d{4}/.exec(text(v));
+    if (!m) continue;
+    if (+m[1] > 12) first++;
+    if (+m[2] > 12) second++;
+  }
+  return first > 0 && second === 0;
 }
 
 /** Most common value, for reporting the dominant date format. */

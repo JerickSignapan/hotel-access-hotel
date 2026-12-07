@@ -38,12 +38,12 @@ describe("detection engine", () => {
   });
 
   it("flags post-checkout access and groups nearby events into one finding", () => {
-    const a = ev("201", "2026-08-03T15:10:00");
-    const b = ev("201", "2026-08-03T15:40:00");
+    const a = ev("201", "2026-08-03T17:10:00");
+    const b = ev("201", "2026-08-03T17:40:00");
     const { finding } = run([a, b]);
     const f = finding(a);
     assert.equal(f?.category, "Post-Checkout Access");
-    assert.equal(f?.risk, "high"); // more than 2 h after checkout
+    assert.equal(f?.risk, "high"); // more than postCheckoutHighHours (6 h) after checkout
     assert.equal(f?.evidenceCount, 2);
     assert.equal(f?.guest, "Ana Cruz");
     assert.equal(f?.reservationId, "R1");
@@ -51,9 +51,13 @@ describe("detection engine", () => {
     assert.match(f?.explanation ?? "", /reservation 111/);
   });
 
-  it("rates post-checkout access within 2 hours as medium", () => {
+  it("rates daytime post-checkout access within postCheckoutHighHours as medium", () => {
     const e = ev("201", "2026-08-03T12:10:00");
     assert.equal(run([e]).finding(e)?.risk, "medium");
+    const later = ev("201", "2026-08-03T15:10:00"); // 4 h after checkout, under the 6 h default
+    assert.equal(run([later]).finding(later)?.risk, "medium");
+    const strict = { ...defaultSettings, postCheckoutHighHours: 2 };
+    assert.equal(run([later], strict).finding(later)?.risk, "high");
   });
 
   it("treats access more than 24 h after the last checkout as vacant-room access", () => {
