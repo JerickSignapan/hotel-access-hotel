@@ -118,7 +118,7 @@ export function RoomsListView({ rooms }: { rooms: RoomSummary[] }) {
                       <TableCell className="px-3">
                         {latest ? (
                           <span className="text-ink-soft">
-                            {latest.id} ·{" "}
+                            {latest.number ? `Res. ${latest.number}` : "No reservation no."} ·{" "}
                             <span className={cn("font-semibold", reservationStatusText[latest.status])}>
                               {latest.status}
                             </span>

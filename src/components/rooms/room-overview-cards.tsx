@@ -27,7 +27,7 @@ export function RoomReservationsCard({ summary }: { summary: RoomSummary }) {
                 </span>
               </div>
               <p className="text-ink-soft mt-0.5 text-[12.5px]">
-                {r.id} · {formatLongDate(r.checkIn)} → {formatLongDate(r.checkOut)}
+                {r.number ? `Res. ${r.number}` : "No reservation no."} · {formatLongDate(r.checkIn)} → {formatLongDate(r.checkOut)}
               </p>
             </li>
           ))}
