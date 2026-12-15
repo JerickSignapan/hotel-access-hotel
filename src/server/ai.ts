@@ -6,7 +6,7 @@
  * off, the engine's template text stays in place. No "server-only" import so
  * `npm run audit:run` can use it.
  */
-import { defaultSettings, type AppSettings } from "@/lib/settings";
+import { aiExplainLevels, defaultSettings, type AppSettings } from "@/lib/settings";
 import type { AnomalyDoc, AuditRunDoc, collectionsOf } from "./mongo";
 
 type Collections = ReturnType<typeof collectionsOf>;
@@ -154,7 +154,9 @@ export async function enrichAudit(c: Collections, auditId: string, opts: { summa
   if (!doFindings && !doSummary) return { ok: true as const, explained: 0 };
 
   const findings = await c.anomalies.find({ auditId }, { sort: { seq: 1 } }).toArray();
-  const todo = doFindings ? findings.filter((f) => !f.aiExplained) : [];
+  // Only the chosen risk levels get AI wording (default: high only) — the rest keep the rule-based text.
+  const levels = aiExplainLevels(settings.ai.explainRisk);
+  const todo = doFindings ? findings.filter((f) => !f.aiExplained && levels.includes(f.risk)) : [];
   const total = todo.length + (doSummary ? 1 : 0);
   await c.auditRuns.updateOne(
     { _id: auditId },

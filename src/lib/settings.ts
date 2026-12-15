@@ -53,10 +53,27 @@ export interface AppSettings {
   retentionDays: number;
   ai: {
     explanations: boolean;
+    /** Which findings get AI wording; fewer = less load on the PC. */
+    explainRisk: AiExplainRisk;
     executiveSummary: boolean;
     showConfidence: boolean;
     sensitivity: Sensitivity;
   };
+}
+
+export type AiExplainRisk = "high" | "high-medium" | "all";
+
+export const aiExplainRiskLabels: Record<AiExplainRisk, string> = {
+  high: "High-risk findings only (lightest)",
+  "high-medium": "High and medium risk",
+  all: "All findings (heaviest)",
+};
+
+/** Risk levels that get AI wording for a setting (older saved settings have none → high only). */
+export function aiExplainLevels(v: AiExplainRisk | undefined): string[] {
+  if (v === "all") return ["high", "medium", "low"];
+  if (v === "high-medium") return ["high", "medium"];
+  return ["high"];
 }
 
 export const defaultSettings: AppSettings = {
@@ -83,6 +100,7 @@ export const defaultSettings: AppSettings = {
   retentionDays: 365,
   ai: {
     explanations: true,
+    explainRisk: "high",
     executiveSummary: true,
     showConfidence: true,
     sensitivity: "balanced",

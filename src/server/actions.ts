@@ -7,11 +7,13 @@ import { reviewStatusLabels } from "@/lib/anomaly-query";
 import { shortName, type Permission, type SessionUser } from "@/lib/auth/roles";
 import { formatDateInZone } from "@/lib/format";
 import {
+  aiExplainRiskLabels,
   cardRuleLabels,
   defaultSettings,
   normaliseHolder,
   timezones,
   validateSettings,
+  type AiExplainRisk,
   type AppSettings,
   type CardRule,
   type Sensitivity,
@@ -208,6 +210,7 @@ function sanitizeSettings(input: unknown): AppSettings | null {
     retentionDays: s.retentionDays === undefined ? defaultSettings.retentionDays : int(s.retentionDays),
     ai: {
       explanations: ai.explanations === true,
+      explainRisk: (ai.explainRisk as string) in aiExplainRiskLabels ? (ai.explainRisk as AiExplainRisk) : "high",
       executiveSummary: ai.executiveSummary === true,
       showConfidence: ai.showConfidence === true,
       sensitivity: sens(ai.sensitivity),

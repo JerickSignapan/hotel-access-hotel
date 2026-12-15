@@ -10,9 +10,11 @@ import { CardTypeBadge } from "@/components/shared/badges";
 import { Panel } from "@/components/shared/panel";
 import { SegmentedControl } from "@/components/shared/segmented-control";
 import {
+  aiExplainRiskLabels,
   cardRuleLabels,
   normaliseHolder,
   timezones,
+  type AiExplainRisk,
   type AppSettings,
   type CardRule,
   type Sensitivity,
@@ -403,8 +405,7 @@ export function HoldersCard({ value, onChange }: { value: AppSettings; onChange:
 
 /* ---------- AI settings ---------- */
 
-const aiToggles: { key: keyof Omit<AppSettings["ai"], "sensitivity">; title: string; description: string }[] = [
-  { key: "explanations", title: "AI explanations", description: "Rewrite each finding in plain language (local Ollama model)" },
+const aiToggles: { key: keyof Omit<AppSettings["ai"], "sensitivity" | "explainRisk" | "explanations">; title: string; description: string }[] = [
   { key: "executiveSummary", title: "Executive summary generation", description: "AI-written summary after each analysis" },
   { key: "showConfidence", title: "Show wording source", description: "Say whether text came from the rules or the AI model" },
 ];
@@ -414,6 +415,37 @@ export function AiSettingsCard({ value, onChange }: { value: AppSettings; onChan
     <Panel className="p-5">
       <CardTitle>AI settings</CardTitle>
       <ul className="mt-2">
+        <li className="border-hairline flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-2.5">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="ai-explainRisk" className="text-ink text-[14px] font-semibold">
+              AI explanations
+            </label>
+            <p className="text-subtle text-[12.5px]">
+              Which findings the local Ollama model rewrites. Fewer = lighter on this PC; the rest keep the
+              rule-based explanation, with the same exact numbers.
+            </p>
+          </div>
+          <NativeSelect
+            id="ai-explainRisk"
+            className="h-9.5 w-full text-[13.5px] sm:w-64"
+            value={value.ai.explanations ? (value.ai.explainRisk ?? "high") : "off"}
+            onChange={(e) =>
+              onChange({
+                ai:
+                  e.target.value === "off"
+                    ? { ...value.ai, explanations: false }
+                    : { ...value.ai, explanations: true, explainRisk: e.target.value as AiExplainRisk },
+              })
+            }
+          >
+            <option value="off">Off: rule-based only (no AI load)</option>
+            {Object.entries(aiExplainRiskLabels).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </NativeSelect>
+        </li>
         {aiToggles.map((t) => {
           const id = `ai-${t.key}`;
           return (
