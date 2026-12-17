@@ -17,6 +17,8 @@ const reservations: EngineReservation[] = [
   { id: "R1", number: "111", guest: "Ana Cruz", rooms: ["201"], status: "Checked Out", checkIn: "2026-08-01T14:00:00", checkOut: "2026-08-03T11:00:00" },
   { id: "R2", number: "222", guest: "Ben Yu", rooms: ["202"], status: "Cancelled", checkIn: "2026-08-02T14:00:00", checkOut: "2026-08-04T11:00:00" },
   { id: "R3", number: "333", guest: "Cy Lim", rooms: ["203", "204"], status: "Checked Out", checkIn: "2026-08-01T14:00:00", checkOut: "2026-08-05T11:00:00" },
+  { id: "R4", number: "444", guest: "Di Sy", rooms: ["207"], status: "Checked Out", checkIn: "2026-08-02T14:00:00", checkOut: "2026-08-03T11:00:00", grandTotal: 0 },
+  { id: "R5", number: "555", guest: "Ed Go", rooms: ["208"], status: "Checked Out", checkIn: "2026-08-02T14:00:00", checkOut: "2026-08-03T11:00:00", grandTotal: 2499 },
 ];
 
 function run(events: EngineEvent[], settings = defaultSettings) {
@@ -34,7 +36,7 @@ describe("detection engine", () => {
     const { verdict, out } = run([early, during, grace]);
     for (const e of [early, during, grace]) assert.equal(verdict(e)?.audit, "normal");
     assert.equal(out.anomalies.length, 0);
-    assert.equal(out.result.reservationsMatched, "1 of 2");
+    assert.equal(out.result.reservationsMatched, "1 of 4");
   });
 
   it("flags post-checkout access and groups nearby events into one finding", () => {
@@ -79,6 +81,34 @@ describe("detection engine", () => {
     assert.equal(finding(night)?.risk, "high");
     assert.equal(finding(night)?.reservationStatus, "Vacant (no reservation)");
     assert.equal(finding(day)?.risk, "medium");
+  });
+
+  it("rule 1: a guest card used 2+ times on a room with no reservation is high risk, even by day", () => {
+    const twice = [ev("206", "2026-08-02T15:30:00"), ev("206", "2026-08-02T15:31:00")];
+    const { finding } = run(twice);
+    assert.equal(finding(twice[0])?.category, "Vacant Room Access");
+    assert.equal(finding(twice[0])?.evidenceCount, 2);
+    assert.equal(finding(twice[0])?.risk, "high");
+  });
+
+  it("rule 2: guest entries during a stay with ₱0 Grand Total are flagged as No Sales Recorded", () => {
+    const free = ev("207", "2026-08-02T15:00:00");
+    const paid = ev("208", "2026-08-02T15:00:00");
+    const unknown = ev("201", "2026-08-02T15:00:00"); // no Grand Total in the report → not judged
+    const { finding, verdict } = run([free, paid, unknown]);
+    assert.equal(finding(free)?.category, "No Sales Recorded");
+    assert.equal(finding(free)?.risk, "high");
+    assert.match(finding(free)?.explanation ?? "", /reservation 444/);
+    assert.equal(verdict(paid)?.audit, "normal");
+    assert.equal(verdict(unknown)?.audit, "normal");
+  });
+
+  it("guest card the day before the check-in date is not covered by the stay (no early arrival by default)", () => {
+    const dayBefore = ev("208", "2026-08-01T20:00:00");
+    const { finding } = run([dayBefore]);
+    assert.equal(finding(dayBefore)?.category, "Vacant Room Access");
+    const lenient = { ...defaultSettings, earlyArrivalHours: 12 };
+    assert.equal(run([dayBefore], lenient).verdict(dayBefore)?.audit, "normal");
   });
 
   it("checks staff cards: normal by day, unusual at night, unknown holders and emergency cards", () => {

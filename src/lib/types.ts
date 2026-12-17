@@ -12,6 +12,7 @@ export type CardType = "GUEST" | "MASTER" | "EMERGENCY" | "AUTH";
 export type AnomalyCategory =
   | "Post-Checkout Access"
   | "Vacant Room Access"
+  | "No Sales Recorded"
   | "Repeated Access"
   | "Unusual Time Access"
   | "Guest Card Usage Review"
@@ -67,6 +68,8 @@ export interface Reservation {
   checkIn: string;
   checkOut: string;
   guests: number;
+  /** Grand Total from the PMS export (sales for the stay); null when the report has no total column. */
+  grandTotal?: number | null;
 }
 
 /** A user who can be assigned to review findings. */

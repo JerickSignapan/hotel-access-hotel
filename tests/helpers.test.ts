@@ -4,7 +4,7 @@ import * as XLSX from "xlsx";
 
 import { dateOptions, daysBetween, matchDate, spanLabel } from "@/lib/date-filter";
 import { classifyHolder, parseRoom } from "@/lib/import/doorlock";
-import { exportFilterChecks, parseStatus, splitRooms } from "@/lib/import/reservations";
+import { exportFilterChecks, parseAmount, parseStatus, splitRooms } from "@/lib/import/reservations";
 import { parseDateTime, readTable } from "@/lib/import/sheet";
 import { grounded } from "@/server/ai";
 
@@ -44,6 +44,10 @@ describe("import parsing", () => {
   it("splits multi-room bookings and reads statuses", () => {
     assert.deepEqual(splitRooms("209, 412"), ["209", "412"]);
     assert.deepEqual(splitRooms("205-Q, 310"), ["205", "310"]);
+    assert.equal(parseAmount(2499), 2499);
+    assert.equal(parseAmount("₱2,499.00"), 2499);
+    assert.equal(parseAmount("0"), 0);
+    assert.equal(parseAmount(""), null);
     assert.equal(parseStatus("Checked Out"), "Checked Out");
     assert.equal(parseStatus("No-Show"), "No Show");
   });

@@ -83,6 +83,7 @@ export const unusualHours = auditRules.unusualHours;
 export const anomalyCategoryColors: Record<AnomalyCategory, string> = {
   "Post-Checkout Access": "#1e3a6e",
   "Vacant Room Access": "#0f766e",
+  "No Sales Recorded": "#b45309",
   "Repeated Access": "#38a0dc",
   "Unusual Time Access": "#6d4bd0",
   "Guest Card Usage Review": "#c2408a",

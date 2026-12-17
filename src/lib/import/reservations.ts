@@ -13,6 +13,7 @@ const FIELDS = {
   checkOut: ["Check-Out Date", "Check Out Date", "Check-Out", "Departure Date", "Departure"],
   guests: ["Guest Count", "Guests", "No. of Guests", "Adults"],
   roomCount: ["Room Count", "Rooms"],
+  grandTotal: ["Grand Total", "Total Amount", "Reservation Total"],
 } as const;
 
 type Field = keyof typeof FIELDS;
@@ -28,7 +29,17 @@ const LABEL: Record<Field, string> = {
   checkOut: "Check-Out Date",
   guests: "Guest Count",
   roomCount: "Room Count",
+  grandTotal: "Grand Total",
 };
+
+/** "₱2,499.00" → 2499; blank or unreadable → null. */
+export function parseAmount(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const s = text(value).replace(/[^0-9.\-]/g, "");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
 
 export type ImportedReservation = Omit<Reservation, "id"> & { number: string | null; roomTypes: string };
 
@@ -123,6 +134,7 @@ export function parseReservations(
   let dateOnly = 0;
   let roomsFound = 0;
   let multiRoomRows = 0;
+  let zeroSales = 0;
   const formats: string[] = [];
   const statusCount = new Map<ReservationStatus, number>();
   const seen = new Set<string>();
@@ -201,7 +213,9 @@ export function parseReservations(
       checkIn,
       checkOut,
       guests: Number.isFinite(guests) && guests > 0 ? guests : 1,
+      grandTotal: column.grandTotal ? parseAmount(get(row, "grandTotal")) : null,
     });
+    if (column.grandTotal && reservations[reservations.length - 1].grandTotal === 0 && (status === "Checked Out" || status === "Checked In" || status === "Reserved")) zeroSales++;
   }
 
   if (!reservations.length) return fail("No usable reservations were found in this file.");
@@ -279,6 +293,15 @@ export function parseReservations(
         ? [...statusCount.entries()].map(([s, n]) => `${n} ${s.toLowerCase()}`).join(" · ")
         : `No status column — ${plural(kept, "stay")} treated as booked (status from the dates); cancelled or no-show bookings can't be told apart`,
       level: hasStatus ? "ok" : "warn",
+    },
+    {
+      label: "Sales (Grand Total)",
+      value: column.grandTotal
+        ? zeroSales
+          ? `${plural(zeroSales, "stay")} with ₱0 Grand Total — guest-card entries there are flagged as No Sales Recorded`
+          : "Present on every stay"
+        : "No Grand Total column — the no-sales check is skipped",
+      level: column.grandTotal ? "ok" : "warn",
     },
     { label: "Period covered", value: rangeLabel(from, to), level: "ok" },
     ...exportFilterChecks(table.filters),

@@ -25,7 +25,7 @@ export type EngineEvent = Pick<
   AccessLogEntry,
   "id" | "room" | "floor" | "holder" | "holderKind" | "holderRaw" | "cardType" | "openTime"
 >;
-export type EngineReservation = Pick<Reservation, "id" | "number" | "guest" | "rooms" | "status" | "checkIn" | "checkOut">;
+export type EngineReservation = Pick<Reservation, "id" | "number" | "guest" | "rooms" | "status" | "checkIn" | "checkOut" | "grandTotal">;
 
 export interface PreviousAudit {
   records: number;
@@ -116,6 +116,7 @@ type Context =
   | { kind: "no-stay" }
   | { kind: "post-checkout"; stay: EngineReservation; minutesAfter: number }
   | { kind: "vacant-after"; stay: EngineReservation }
+  | { kind: "no-sales"; stay: EngineReservation }
   | { kind: "not-staying"; stay: EngineReservation }
   | { kind: "occupied"; stay: EngineReservation }
   | { kind: "vacant" }
@@ -138,6 +139,8 @@ const OCCUPYING = new Set(["Checked Out", "Checked In", "Reserved"]);
 const POST_CHECKOUT_WINDOW = 24 * 60;
 /** Flagged events of one kind further apart than this become separate findings. */
 const GROUP_GAP = 6 * 60;
+/** A guest card opening a room with no reservation this many times (in one finding) is high risk. */
+const GUEST_NO_RESERVATION_HIGH = 2;
 
 export function runEngine(
   input: {
@@ -214,6 +217,10 @@ export function runEngine(
     const stay = stayAt(e.room, e.openTime, true);
     if (stay) {
       matchedStays.add(stay.id);
+      // A guest was in the room, but the stay shows no sales.
+      if (stay.grandTotal === 0) {
+        return { category: "No Sales Recorded", risk: "high", context: { kind: "no-sales", stay }, key: `nosale:${stay.id}` };
+      }
       return null;
     }
     const night = isUnusual(e.openTime);
@@ -357,6 +364,10 @@ export function runEngine(
   }
   // Repeated entries with a staff card into a room with no guest (3+ in one finding) are high risk.
   for (const g of groups) if (g.flag.context.kind === "card-in-vacant" && g.events.length >= 3) g.risk = "high";
+  // A guest card used again and again (2+) on a room with no reservation is high risk, day or night.
+  for (const g of groups) {
+    if (g.flag.category === "Vacant Room Access" && g.events.length >= GUEST_NO_RESERVATION_HIGH) g.risk = "high";
+  }
   groups.sort(
     (a, b) => RISK_ORDER[b.risk] - RISK_ORDER[a.risk] || b.events[0].openTime.localeCompare(a.events[0].openTime)
   );
@@ -480,6 +491,7 @@ export function runEngine(
     { label: "Total records analyzed", value: events.length.toLocaleString() },
     { label: "Reservations matched", value: reservationsMatched },
     { label: "Unmatched door events", value: unmatchedGuest.toLocaleString() },
+    { label: "Guest entries with ₱0 sales", value: byCategory("No Sales Recorded").reduce((n, a) => n + a.evidenceCount, 0).toLocaleString() },
     { label: "Normal activities", value: (events.length - flaggedEvents).toLocaleString(), tone: "ok" },
     { label: "Flagged anomalies", value: String(anomalies.length) },
     { label: "High-risk", value: String(counts.high), tone: "high" },
@@ -555,6 +567,16 @@ function describe(
         `Check the PMS for a stay in Room ${room} on these dates that is missing from the reservation export.`,
         "Identify who the guest card was last issued to and block it if it should have expired.",
         `Review corridor CCTV for Floor ${first.floor} at the times shown.`,
+      ];
+      break;
+    case "no-sales":
+      reservationStatus = `${ctx.stay.status} · ₱0 Grand Total`;
+      short = `Guest card opened the room ${times(n)} during a stay with ₱0 sales.`;
+      explanation = `Room ${room} was opened ${times(n)} with a guest card ${span}, during ${ref}${guestName ? ` for ${guestName}` : ""} (${formatLongDateTime(ctx.stay.checkIn)} to ${formatLongDateTime(ctx.stay.checkOut)}). The reservation’s Grand Total is ₱0, so a guest used the room but no sale was recorded. The hotel has no complimentary rooms, so this should be verified.`;
+      recs = [
+        `Check ${ref} in Cloudbeds: who created it and why the Grand Total is ₱0.`,
+        "Ask the front desk who issued the guest card and whether payment was collected.",
+        "Compare with the cashier report for the same dates.",
       ];
       break;
     case "not-staying":

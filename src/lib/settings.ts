@@ -83,7 +83,8 @@ export const defaultSettings: AppSettings = {
   standardCheckIn: "14:00",
   standardCheckout: "11:00",
   graceMinutes: 30,
-  earlyArrivalHours: 12,
+  // 0 = a guest card counts from the check-in day only (the guest's first entry that day).
+  earlyArrivalHours: 0,
   postCheckoutHighHours: 6,
   unusualFrom: "00:00",
   unusualTo: "05:00",

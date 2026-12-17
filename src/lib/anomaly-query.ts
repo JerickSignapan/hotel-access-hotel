@@ -4,6 +4,7 @@ import type { Anomaly, AnomalyCategory, CardType, ReviewStatus, RiskLevel } from
 export const anomalyCategories: AnomalyCategory[] = [
   "Post-Checkout Access",
   "Vacant Room Access",
+  "No Sales Recorded",
   "Repeated Access",
   "Unusual Time Access",
   "Guest Card Usage Review",
